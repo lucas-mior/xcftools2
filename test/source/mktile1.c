@@ -16,7 +16,7 @@ makepixel(int x,int y,int *r,int *g,int *b,int *a) {
   unsigned t  = x + abs((y - TEST_IMAGE_HEIGHT/2)) ;
   t = t / 10 + ((600 + y - TEST_IMAGE_HEIGHT/2) / 10)*77 ;
 
-  if( rad < 0.9 ) {
+  if (rad < 0.9) {
     *a = 255 ;
   } else if( rad < 1 ) {
     *a = 190 ;
