@@ -110,7 +110,7 @@ main(int argc,char **argv)
          XCF.numLayers,
          _(showXcfCompressionType(XCF.compression)));
   for( i = XCF.numLayers ; i-- ; ) {
-    printf("%c %dx%d%+d%+d %s %s",
+    printf("%c %dx%d%+" PRId64 "%+" PRId64 " %s %s",
            XCF.layers[i].isVisible ? '+' : '-',
            XCF.layers[i].dim.width, XCF.layers[i].dim.height,
            XCF.layers[i].dim.c.l, XCF.layers[i].dim.c.t,

@@ -196,7 +196,7 @@ OPTION('c',--color --colour,select color output,
        (Force the output to use RGB color space even if it there are
         more compact alternatives.
 #ifdef XCF2PNM
-        This will be selected automatically if the output file''s name
+        This will be selected automatically if the name of the output file
         ends with
         .BR .ppm .
 #endif
@@ -207,7 +207,7 @@ break ;
 OPTION('g',--gray --grey,select grayscale output,
        (Force the output to be a grayscale image even if it may be monochrome.
         If any colored pixels are encountered, exit with status 103.
-        This will be selected automatically if the output file''s name
+        This will be selected automatically if the name of the output file
         ends with
         .BR .pgm .
         ));
@@ -219,7 +219,7 @@ OPTION('m',--mono,select monochrome output,
        (Force the output to be a monochrome image.
         If any colors except black and white are encountered, exit with
         status 103.
-        This will be selected automatically if the output file''s name
+        This will be selected automatically if the name of the output file
         ends with
         .BR .pbm .
         ));
@@ -247,7 +247,7 @@ OPTION('T',--truecolor,treat indexed images as RGB for flattening,
        (Use standard RGB compositing for flattening indexed layers.
         Without this option,
         .B \*p
-        will mimic the Gimp''s current strategy of rounding each
+        will mimic the current Gimp strategy of rounding each
         alpha value to either full transparency or full opacity,
         and interpret all layer modes as
         .BR Normal .
