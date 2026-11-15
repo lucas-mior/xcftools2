@@ -17,6 +17,7 @@
 
 use strict ;
 use warnings ;
+use File::Temp qw(tempfile);
 
 my $debug=0;
 my $quotedsemi = "\001" ;
@@ -56,20 +57,27 @@ sub ReadMailcap {
 }
 
 sub TempFile {
-	my($match) = @_;
-	my($cmd,$head,$tail,$tmpfile);
+    my ($match) = @_;
+    my $prefix = "xcfview-";
+    my $suffix = "";
 
-        ($head,$tail) = split(/%s/,$1,2)
-            if ($match =~ m/nametemplate=(.*?)\s*($|;)/);
+    if ($match =~ /(?:^|;)\s*nametemplate\s*=\s*([^;]*)/) {
+        my $template = $1;
+        $template =~ s/\s+$//;
+        my ($head, $tail) = split(/%s/, $template, 2);
+        if (defined $tail) {
+            $prefix = $head
+                if length($head) && $head =~ /\A[a-zA-Z0-9_.-]{1,48}\z/;
+            $suffix = $tail if $tail =~ /\A[a-zA-Z0-9_.-]{0,48}\z/;
+        }
+    }
 
-	$cmd  = "tempfile --mode=600";
-	$cmd .= " --prefix $head" if $head;
-	$cmd .= " --suffix $tail" if $tail;
-
-	$tmpfile = `$cmd`;
-	chomp($tmpfile);
-
-	return $tmpfile;
+    my ($fh, $path) = tempfile($prefix . "XXXXXXXX",
+                                   SUFFIX => $suffix,
+                                   TMPDIR => 1,
+                                   UNLINK => 0);
+    close($fh) or die "Could not close temporary file $path: $!\n";
+    return $path;
 }
 
 my ($useline,$usecomm,$useprogram,$usetype,@converter) ;
@@ -101,7 +109,7 @@ foreach my $mailcap ( $ENV{MAILCAPS} ? split(/:/,$ENV{MAILCAPS}) :
             # Save for later; if there is a PNG definition for the same
             # command, we will prefer PNG
             ($useline,$usecomm,$useprogram,$usetype,@converter)
-                = ($rest,$comm,$program,$type,"xcf2pnm","-c","'-#'")
+                = ($rest,$comm,$program,$type,"xcf2pnm","-c","-#")
                 unless @converter ;
             next ;
         } else {
@@ -121,43 +129,116 @@ unless( @converter ) {
     exit 1 ;
 }
 
-sub finishcomm() {
-    $usecomm =~ s!([^%])%t!$1$usetype!g;
-    $usecomm =~ s!%{(.*?)}!$_="'$ENV{$1}'";s/\`//g;$_!ge;
-    $usecomm =~ s!\\(.)!$1!g;
-    $usecomm =~ s!\'\'!\'!g;
-    $usecomm =~ s!$quotedsemi!;!go;
-    $usecomm =~ s!$quotedprct!%!go;
+# Values substituted into a mailcap command are supplied as shell positional
+# parameters, never inserted into the shell source. Mailcap commands themselves
+# are local configuration and may legitimately contain shell operators.
+sub ShellParameter {
+    my ($index, $quote) = @_;
+    my $parameter = '${' . $index . '}';
+    return "'\"$parameter\"'" if $quote eq "'";
+    return $parameter if $quote eq '"';
+    return '"' . $parameter . '"';
 }
 
-# quote arguments for converter
-for( @ARGV ) {
-    next if m{^[-a-z0-9,.:/@%^+=_]+$}i ;
-    s/'/\\'/ ;
-    $_ = "'$_'" ;
-}
+sub PrepareMailcapCommand {
+    my ($filename) = @_;
+    my $command = $usecomm;
+    my $prepared = '';
+    my $quote = '';
+    my @parameters;
+    my $uses_filename = 0;
 
-if( $usecomm =~ /[^%]%s/ ) {
-    my $tempfile = TempFile($useline);
-    $usecomm =~ s/([^%])%s/$1$tempfile/g ;
-    finishcomm() ;
-    my $retcode = 0 ;
-    for my $comm ( join(" ",@converter,"-o",$tempfile,@ARGV),
-                   $usecomm ) {
-        print STDERR " - executing: $comm\n" if $debug ;
-        my $res = system $comm;
-        $res = int($res/256);
-        if ($res != 0) {
-            print STDERR "Warning: program returned non-zero exit code \#$res\n";
-            $retcode = $res;
-            last ;
+    # Preserve the original mailcap unescaping before interpreting shell quotes.
+    $command =~ s!\\(.)!$1!g;
+    $command =~ s!$quotedsemi!;!go;
+
+    for (my $i = 0; $i < length($command); ) {
+        my $character = substr($command, $i, 1);
+        if ($character eq '%' && $i + 1 < length($command)) {
+            my $kind = substr($command, $i + 1, 1);
+            if ($kind eq '%') {
+                $prepared .= '%%';
+                $i += 2;
+                next;
+            }
+
+            my $value;
+            my $consumed = 2;
+            if ($kind eq 's') {
+                $uses_filename = 1;
+                $value = defined($filename) ? $filename : '';
+            } elsif ($kind eq 't') {
+                $value = $usetype;
+            } elsif ($kind eq '{') {
+                my $end = index($command, '}', $i + 2);
+                if ($end >= 0) {
+                    my $key = substr($command, $i + 2, $end - $i - 2);
+                    $value = defined($ENV{$key}) ? $ENV{$key} : '';
+                    $consumed = $end - $i + 1;
+                }
+            }
+
+            if (defined $value) {
+                push @parameters, $value;
+                $prepared .= ShellParameter(scalar(@parameters), $quote);
+                $i += $consumed;
+                next;
+            }
         }
+
+        if ($character eq "'" && $quote ne '"') {
+            $quote = $quote eq "'" ? '' : "'";
+        } elsif ($character eq '"' && $quote ne "'") {
+            $quote = $quote eq '"' ? '' : '"';
+        } elsif ($character eq '\\' && $quote ne "'" &&
+                 $i + 1 < length($command)) {
+            $prepared .= substr($command, $i, 2);
+            $i += 2;
+            next;
+        }
+        $prepared .= $character;
+        ++$i;
     }
-    unlink $tempfile ;
-    exit $retcode ;
-} else {
-    finishcomm() ;
-    exec( join(@converter," ",@ARGV) . " | " . $usecomm )
-        or print STDERR "Couldn't exec pipeline: $!\n" ;
-    exit 1 ;
+
+    $prepared =~ s!$quotedprct!%!go;
+    return ($prepared, $uses_filename, @parameters);
 }
+
+my ($viewer_command, $uses_filename, @viewer_parameters) =
+    PrepareMailcapCommand(undef);
+
+if ($uses_filename) {
+    my $tempfile = TempFile($useline);
+    ($viewer_command, $uses_filename, @viewer_parameters) =
+        PrepareMailcapCommand($tempfile);
+
+    print STDERR " - executing converter: @converter\n" if $debug;
+    my $result = system { $converter[0] } @converter, '-o', $tempfile, @ARGV;
+    my $retcode = $result == -1 ? 1 :
+                  ($result & 127) ? 128 + ($result & 127) : $result >> 8;
+
+    if ($retcode == 0) {
+        print STDERR " - executing viewer: $viewer_command\n" if $debug;
+        $result = system('/bin/sh', '-c', $viewer_command,
+                         'xcfview-mailcap', @viewer_parameters);
+        $retcode = $result == -1 ? 1 :
+                   ($result & 127) ? 128 + ($result & 127) : $result >> 8;
+    }
+
+    unlink($tempfile) or warn "Could not remove temporary file $tempfile: $!\n";
+    if ($retcode != 0) {
+        print STDERR "Warning: program returned non-zero exit code #$retcode\n";
+    }
+    exit $retcode;
+}
+
+# A mailcap command without %s reads the converter's output from stdin.
+# Using the list form of open prevents filenames from entering a shell command.
+open(my $converter_output, '-|', @converter, @ARGV)
+    or die "Could not start converter: $!\n";
+open(STDIN, '<&', $converter_output)
+    or die "Could not connect converter to viewer: $!\n";
+print STDERR " - executing viewer: $viewer_command\n" if $debug;
+exec('/bin/sh', '-c', $viewer_command,
+     'xcfview-mailcap', @viewer_parameters)
+    or die "Could not execute viewer: $!\n";

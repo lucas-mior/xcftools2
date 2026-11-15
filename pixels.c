@@ -20,6 +20,7 @@
 #include "xcftools.h"
 #include "pixels.h"
 #include <assert.h>
+#include <limits.h>
 #include <string.h>
 #include <stdlib.h>
 #include <zlib.h>
@@ -272,35 +273,56 @@ copyDeflatedPixels(rgba *dest,unsigned pixels,xcfptr_t ptr,convertParams *params
 {
   z_stream zs ;
   int zret ;
-  uint8_t *buf ;
-  size_t bufsz, used ;
-  uInt prevout ;
+  uint8_t buf[TILE_WIDTH*TILE_HEIGHT*4+1] ;
+  size_t expected, supplied, remaining, chunk, decoded ;
 
-  bufsz = used = 0 ;
-  buf = 0 ;
+  if( ptr >= xcf_length )
+    FatalBadXCF("Invalid Zlib tile offset at %" PRIXPTR,ptr);
+  if( pixels == 0 || pixels > TILE_WIDTH*TILE_HEIGHT ||
+      params->bpp < 1 || params->bpp > 4 )
+    FatalBadXCF("Invalid Zlib tile size at %" PRIXPTR,ptr);
+
+  expected = (size_t)pixels * params->bpp ;
+
   memset(&zs,0,sizeof(zs));
-  inflateInit(&zs) ;
-  zs.next_in = (Bytef *)xcf_file+ptr ;
-  zs.avail_in = xcf_length - ptr ;
+  zret = inflateInit(&zs) ;
+  if( zret != Z_OK )
+    FatalUnexpected("Cannot initialize Zlib decoder: %s",zError(zret));
+
+  zs.next_out = buf ;
+  zs.avail_out = (uInt)(expected + 1) ;
+  remaining = xcf_length - ptr ;
+  supplied = 0 ;
   while( 1 ) {
-    if(bufsz - used < 65536) {
-      bufsz = bufsz == 0 ? 65536 : bufsz*2 ;
-      buf = realloc(buf,bufsz) ;
-      if( buf == 0 )
-	FatalUnexpected(_("Out of memory for pixel data"));
+    if( zs.avail_in == 0 && supplied < remaining ) {
+      chunk = remaining - supplied ;
+      if( chunk > UINT_MAX )
+        chunk = UINT_MAX ;
+      zs.next_in = (Bytef *)xcf_file + ptr + supplied ;
+      zs.avail_in = (uInt)chunk ;
+      supplied += chunk ;
     }
-    zs.next_out = (Bytef *)buf+used ;
-    zs.avail_out = prevout = bufsz-used ;
     zret = inflate(&zs,Z_NO_FLUSH) ;
-    used += prevout-zs.avail_out ;
-    if( zret == Z_STREAM_END ) {
+    if( zret == Z_STREAM_END )
       break ;
-    } else if( zret != Z_OK ) {
-      FatalBadXCF("Invalid Zlib pixel data at %" PRIXPTR ": %s",ptr,zError(zret));
+    if( zs.avail_out == 0 ) {
+      inflateEnd(&zs) ;
+      FatalBadXCF("Zlib pixel data exceeds %zu bytes at %" PRIXPTR,
+                  expected,ptr);
+    }
+    if( zret != Z_OK ) {
+      inflateEnd(&zs) ;
+      FatalBadXCF("Invalid Zlib pixel data at %" PRIXPTR ": %s",
+                  ptr,zError(zret));
     }
   }
+
+  decoded = zs.total_out ;
+  inflateEnd(&zs) ;
+  if( decoded != expected )
+    FatalBadXCF("Wrong Zlib pixel data size at %" PRIXPTR
+                " (got %zu bytes, expected %zu)",ptr,decoded,expected);
   copyDecodedPixels(dest,pixels,buf,params) ;
-  free(buf) ;
 }
 
 static inline void
@@ -328,22 +350,25 @@ copyRLEpixels(rgba *dest,unsigned npixels,xcfptr_t ptr,convertParams *params)
     for( j = 0 ; j < npixels ; ) {
       int countspec ;
       unsigned count ;
-      xcfCheckspace(ptr,2,"RLE data stream");
+      xcfCheckspace(ptr,1,"RLE data stream");
       countspec = (int8_t) xcf_file[ptr++] ;
       count = countspec >= 0 ? countspec+1 : -countspec ;
       if( count == 128 ) {
-        xcfCheckspace(ptr,3,"RLE long count");
+        xcfCheckspace(ptr,2,"RLE long count");
         count = xcf_file[ptr++] << 8 ;
         count += xcf_file[ptr++] ;
       }
-      if( j + count > npixels )
-        FatalBadXCF("Overlong RLE run at %"PRIXPTR" (plane %u, %u left)",
+      if( count == 0 || count > npixels-j )
+        FatalBadXCF("Invalid RLE run at %"PRIXPTR" (plane %u, %u left)",
                     ptr,i,npixels-j);
       if( countspec >= 0 ) {
-        rgba data = (uint32_t) xcf_file[ptr++] << shift ;
+        rgba data ;
+        xcfCheckspace(ptr,1,"RLE repeated byte");
+        data = (uint32_t) xcf_file[ptr++] << shift ;
         while( count-- )
           dest[j++] += data ;
       } else {
+        xcfCheckspace(ptr,count,"RLE literal bytes");
         while( count-- )
           dest[j++] += (uint32_t) xcf_file[ptr++] << shift ;
       }
