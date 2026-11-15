@@ -91,4 +91,12 @@ for my $p ( 0..255 ) {
 }
 print "};\n" ;
 
-print "\n#if TESTING_table\n#define CBASE_IMPLEMENT 1\n#include \"cbase.h\"\n\nint main(void) {\n    ASSERT_GE(SIZEOF(Rgba), 4);\n    exit(EXIT_SUCCESS);\n}\n#endif /* TESTING_table */\n\n#endif /* TABLE_C */\n";
+print "\n#if TESTING_table\n#define CBASE_IMPLEMENT 1\n#include \"cbase.h\"\n\nint main(void) {\n";
+print "    for (int32 i = 0; i < 256; i += 1) {\n";
+print "        Rgba expected = (Rgba)i << RED_SHIFT\n";
+print "                        | (Rgba)i << GREEN_SHIFT\n";
+print "                        | (Rgba)i << BLUE_SHIFT;\n";
+print "        ASSERT_EQ(graytable[i], expected);\n";
+print "    }\n";
+print "    exit(EXIT_SUCCESS);\n";
+print "}\n#endif /* TESTING_table */\n\n#endif /* TABLE_C */\n";

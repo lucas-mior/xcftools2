@@ -48,7 +48,18 @@ mk_scaletable(void) {
 #include "cbase.h"
 
 int main(void) {
-    ASSERT_GE(SIZEOF(XcfPtr), 4);
+#if !defined(PRECOMPUTED_SCALETABLE)
+    ASSERT(!ok_scaletable);
+    mk_scaletable();
+    ASSERT(ok_scaletable);
+    mk_scaletable();
+    for (int32 i = 0; i < 256; i += 1) {
+        for (int32 j = 0; j < 256; j += 1) {
+            ASSERT_EQ(scaletable[i][j], (i*j + 127)/255);
+            ASSERT_EQ(scaletable[i][j], scaletable[j][i]);
+        }
+    }
+#endif
     exit(EXIT_SUCCESS);
 }
 #endif /* TESTING_scaletab */

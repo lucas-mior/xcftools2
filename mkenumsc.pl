@@ -26,6 +26,7 @@ print "  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)\n";
 print "  #define TESTING_enums 1\n  #else\n  #define TESTING_enums 0\n  #endif\n#endif\n\n";
 print "#include \"cbase.h\"\n";
 print "#include \"xcftools.h\"\n\n";
+my @tests;
 while(<>) {
     if( /^\s*enum\s+\w+\s*$/ ) {
         my @nodesc ;
@@ -102,8 +103,18 @@ while(<>) {
         print "        return buf;\n";
         print "    }\n";
         print "}\n\n";
+        my $first = $all[0];
+        my $first_desc = $desc{$first};
+        my $check = "    ASSERT(strequal(show$enum($first), \"$first_desc\"));";
+        if (length($check) > 80) {
+            $check = "    ASSERT(strequal(show$enum($first),\n"
+                   . "                    \"$first_desc\"));";
+        }
+        push @tests, $check;
 
     }
 }
 
-print "#if TESTING_enums\n#define CBASE_IMPLEMENT 1\n#include \"cbase.h\"\n\nint main(void) {\n    ASSERT_GE(SIZEOF(XcfPtr), 4);\n    exit(EXIT_SUCCESS);\n}\n#endif /* TESTING_enums */\n\n#endif /* ENUMS_C */\n";
+print "#if TESTING_enums\n#define CBASE_IMPLEMENT 1\n#include \"cbase.h\"\n\nint main(void) {\n";
+print "$_\n" for @tests;
+print "    exit(EXIT_SUCCESS);\n}\n#endif /* TESTING_enums */\n\n#endif /* ENUMS_C */\n";

@@ -98,7 +98,30 @@ palettify_rows(Rgba *rows[], int64 ncols, int64 nlines) {
 #include "cbase.h"
 
 int main(void) {
-    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    Rgba color_a = NEWALPHA(0x11223300, 255);
+    Rgba color_b = NEWALPHA(0x44556600, 255);
+    Rgba row[3] = {color_a, color_b, color_a};
+    PaletteIndex *indices = (PaletteIndex *)row;
+
+    init_palette_hash();
+    ASSERT_EQ(palette_size, 0);
+    ASSERT_EQ(lookup_or_intern(color_a), 0);
+    ASSERT_EQ(lookup_or_intern(color_a), 0);
+    ASSERT_EQ(lookup_or_intern(color_b), 1);
+    ASSERT_EQ(palette_size, 2);
+
+    init_palette_hash();
+    ASSERT(palettify_row(row, 3));
+    ASSERT_EQ(palette_size, 2);
+    ASSERT_EQ(indices[0], 0);
+    ASSERT_EQ(indices[1], 1);
+    ASSERT_EQ(indices[2], 0);
+
+    init_palette_hash();
+    for (int32 i = 0; i < MAX_PALETTE; i += 1) {
+        ASSERT_EQ(lookup_or_intern((Rgba)i), i);
+    }
+    ASSERT_EQ(lookup_or_intern((Rgba)MAX_PALETTE), -1);
     exit(EXIT_SUCCESS);
 }
 #endif /* TESTING_palette */
