@@ -21,9 +21,10 @@ class CompilationTests(unittest.TestCase):
         self.project = Path(self.temporary.name) / "project with spaces"
         self.project.mkdir()
         for file in ROOT.iterdir():
-            if (file.name.endswith((".c", ".h", ".pl", ".i", ".in",
-                                    ".10")) or file.name == "exit.1i"):
+            if (file.name.endswith((".pl", ".i", ".in", ".10"))
+                    or file.name == "exit.1i"):
                 shutil.copy2(file, self.project / file.name)
+        shutil.copytree(ROOT / "src", self.project / "src")
         shutil.copy2(ROOT / "build.sh", self.project / "build.sh")
         for directory in ("cbase", "gimp"):
             (self.project / directory).symlink_to(ROOT / directory,
@@ -81,7 +82,7 @@ class CompilationTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, f"{mode}: {result.stderr}")
         self.assertTrue((self.project / "bin/xcf2png").is_file())
         self.assertIn("const uint8_t scaletable[256][256]",
-                      (self.project / "table.c").read_text())
+                      (self.project / "src/table.c").read_text())
         output = Path(self.temporary.name) / "precomputed.png"
         png = subprocess.run([self.project / "bin/xcf2png", "-o", output,
                               FIXTURE], capture_output=True, text=True)
@@ -97,7 +98,7 @@ class CompilationTests(unittest.TestCase):
         wrapper.write_text(
             "#!/bin/sh\n"
             "for argument do\n"
-            "    if [ \"$argument\" = xcfinfo.c ]; then\n"
+            "    if [ \"$argument\" = src/xcfinfo.c ]; then\n"
             "        echo 'Intentional compiler failure' >&2\n"
             "        exit 7\n"
             "    fi\n"

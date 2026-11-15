@@ -4,6 +4,7 @@
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 cd "$project_dir" || exit 1
+mkdir -p src
 
 # common.sh sources legacy C diagnostics on load. Source it from a separate
 # directory until the legacy source files have been migrated to cbase style.
@@ -125,7 +126,7 @@ DESTDIR=${DESTDIR:-}
 
 # Cross builds are supported by compile/link checks; no probes are executed.
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-config.XXXXXXXX")
-config_tmp=$(mktemp "./config.h.tmp.XXXXXXXX")
+config_tmp=$(mktemp "./src/config.h.tmp.XXXXXXXX")
 build_tmp=
 generate_tmp=
 manual_tmp=
@@ -299,11 +300,11 @@ fi
 
 printf '\n#endif /* XCFTOOLS_CONFIG_H */\n' >> "$config_tmp"
 
-if [ -f config.h ] && cmp -s config.h "$config_tmp"; then
-    echo 'config.h already up to date'
+if [ -f src/config.h ] && cmp -s src/config.h "$config_tmp"; then
+    echo 'src/config.h already up to date'
 else
-    mv -f -- "$config_tmp" config.h
-    echo 'Generated config.h'
+    mv -f -- "$config_tmp" src/config.h
+    echo 'Generated src/config.h'
 fi
 
 }
@@ -315,7 +316,7 @@ generate_sources() {
     (
         cd "$generate_tmp" || exit 1
         ln -s "$project_dir/gimp" gimp
-        ln -s "$project_dir/config.h" config.h
+        ln -s "$project_dir/src/config.h" config.h
         ln -s "$project_dir/options.i" options.i
         for generator in mkenumsh.pl mkenumsc.pl mktablec.pl mkopti.pl; do
             ln -s "$project_dir/$generator" "$generator"
@@ -375,11 +376,16 @@ EOF_NLS
             *) echo "Generator did not produce $output" >&2; exit 1 ;;
             esac
         fi
-        if [ -f "$output" ] && cmp -s "$output" "$generate_tmp/$output"; then
+        case "$output" in
+        *.c|*.h) destination="src/$output" ;;
+        *) destination=$output ;;
+        esac
+        if [ -f "$destination" ] \
+            && cmp -s "$destination" "$generate_tmp/$output"; then
             :
         else
-            mv -f -- "$generate_tmp/$output" "$output"
-            echo "Generated $output"
+            mv -f -- "$generate_tmp/$output" "$destination"
+            echo "Generated $destination"
         fi
     done
 }
@@ -401,7 +407,8 @@ generate_manuals() {
     # previously working manuals or translated catalogs.
     manual_tmp=$(mktemp -d './.xcftools2-docs.XXXXXXXX')
     mkdir -p "$manual_tmp/manpo" "$manual_tmp/po"
-    for input in config.h exit.1i \
+    ln -s "$project_dir/src/config.h" "$manual_tmp/config.h"
+    for input in exit.1i \
         xcfinfo.10 xcf2pnm.10 xcf2png.10 xcfview.10 \
         xcfinfo.1i xcf2pnm.1i xcf2pnm.1il \
         xcf2png.1i xcf2png.1il xcfview.1i; do
@@ -461,7 +468,8 @@ build_program() {
     build_tmp=$(mktemp "./bin/.$program.XXXXXXXX")
     echo "Compiling $program"
     # Compile in one invocation per program: no Make-like object cache.
-    $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS "$@" \
+    $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS \
+        -I "$project_dir/src" -I "$project_dir" "$@" \
         -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
         $GETTEXT_LIBS $LIBS
     chmod 755 "$build_tmp"
@@ -501,18 +509,20 @@ build_binaries() {
     ZLIB_LIBS=$($PKG_CONFIG --libs zlib)
 
     mkdir -p bin
-    common_sources='io-unix.c enums.c xcf-general.c utils.c nlsini.c'
-    pixel_sources='pixels.c flatten.c flatspec.c scaletab.c table.c'
+    common_sources='src/io-unix.c src/enums.c src/xcf-general.c
+src/utils.c src/nlsini.c'
+    pixel_sources='src/pixels.c src/flatten.c src/flatspec.c
+src/scaletab.c src/table.c'
 
     # Split the fixed source lists into separate compiler arguments.
     # shellcheck disable=SC2086
-    build_program xcfinfo '' xcfinfo.c $common_sources
+    build_program xcfinfo '' src/xcfinfo.c $common_sources
     # shellcheck disable=SC2086
-    build_program xcf2pnm "$ZLIB_LIBS" xcf2pnm.c $common_sources \
+    build_program xcf2pnm "$ZLIB_LIBS" src/xcf2pnm.c $common_sources \
         $pixel_sources
     # shellcheck disable=SC2086
-    build_program xcf2png "$PNG_LIBS $ZLIB_LIBS" xcf2png.c \
-        $common_sources $pixel_sources palette.c
+    build_program xcf2png "$PNG_LIBS $ZLIB_LIBS" src/xcf2png.c \
+        $common_sources $pixel_sources src/palette.c
 
     build_tmp=$(mktemp './bin/.xcfview.XXXXXXXX')
     cp xcfview.in "$build_tmp"
@@ -845,7 +855,7 @@ clean_generated() {
         echo 'Refusing to clean through symlinked bin directory' >&2
         exit 1
     fi
-    rm -f -- config.h enums.h enums.c table.c nlsini.c
+    rm -f -- src/config.h src/enums.h src/enums.c src/table.c src/nlsini.c
     rm -f -- xcfinfo.oi xcfinfo.1i xcfinfo.1il xcfinfo.1 \
         xcf2pnm.oi xcf2pnm.1i xcf2pnm.1il xcf2pnm.1 \
         xcf2png.oi xcf2png.1i xcf2png.1il xcf2png.1 \

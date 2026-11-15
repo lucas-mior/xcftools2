@@ -22,9 +22,10 @@ class InstallTests(unittest.TestCase):
         self.project = self.base / "source with spaces"
         self.project.mkdir()
         for file in ROOT.iterdir():
-            if file.name.endswith((".c", ".h", ".pl", ".i", ".in", ".10")) \
+            if file.name.endswith((".pl", ".i", ".in", ".10")) \
                     or file.name == "exit.1i":
                 shutil.copy2(file, self.project / file.name)
+        shutil.copytree(ROOT / "src", self.project / "src")
         shutil.copy2(ROOT / "build.sh", self.project / "build.sh")
         for name in ("cbase", "gimp"):
             (self.project / name).symlink_to(ROOT / name, target_is_directory=True)
@@ -155,13 +156,15 @@ class InstallTests(unittest.TestCase):
         self.assert_success(self.run_mode("build"))
         spare = self.project / "bin/user-file.txt"
         spare.write_text("do not touch")
-        original = (self.project / "xcf2png.c").read_bytes()
+        original = (self.project / "src/xcf2png.c").read_bytes()
         self.assert_success(self.run_mode("clean"))
         self.assert_success(self.run_mode("clean"))
         self.assertEqual(spare.read_text(), "do not touch")
-        self.assertEqual((self.project / "xcf2png.c").read_bytes(), original)
-        for filename in ("config.h", "enums.h", "enums.c", "table.c",
-                         "nlsini.c", "xcfinfo.oi", "xcf2png.1"):
+        self.assertEqual((self.project / "src/xcf2png.c").read_bytes(),
+                         original)
+        for filename in ("src/config.h", "src/enums.h", "src/enums.c",
+                         "src/table.c", "src/nlsini.c", "xcfinfo.oi",
+                         "xcf2png.1"):
             self.assertFalse((self.project / filename).exists(), filename)
         for command in COMMANDS:
             self.assertFalse((self.project / "bin" / command).exists())

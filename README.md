@@ -52,8 +52,8 @@ From a freshly extracted source tree, run:
 
    ./build.sh build
 
-The command generates config.h, the required C source fragments,
-English manual pages, and these executables:
+The command generates `src/config.h`, the required C source fragments under
+`src/`, English manual pages, and these executables:
 
    bin/xcfinfo
    bin/xcf2pnm
@@ -69,7 +69,7 @@ Other modes:
    ./build.sh debug            Debug build
    ./build.sh debug-fast       Optimized build with debug symbols
    ./build.sh fast_feedback    Fast compilation
-   ./build.sh config           Generate config.h only
+   ./build.sh config           Generate src/config.h only
    ./build.sh generate         Generate C sources and option fragments
    ./build.sh docs             Generate English manual pages
    ./build.sh translations     Generate Danish manuals and gettext catalog

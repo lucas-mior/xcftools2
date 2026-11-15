@@ -15,7 +15,7 @@ GENERATORS = (
     "options.i",
 )
 OUTPUTS = (
-    "enums.h", "enums.c", "table.c", "nlsini.c",
+    "src/enums.h", "src/enums.c", "src/table.c", "src/nlsini.c",
     "xcfinfo.oi", "xcfinfo.1i", "xcf2pnm.oi", "xcf2pnm.1i",
     "xcf2pnm.1il", "xcf2png.oi", "xcf2png.1i", "xcf2png.1il",
     "xcfview.oi", "xcfview.1i",
@@ -60,13 +60,13 @@ class GenerationTests(unittest.TestCase):
         enabled = self.run_generate(PRECOMPUTED_SCALETABLE="1")
         self.assertEqual(enabled.returncode, 0, enabled.stderr)
         self.assertIn("const uint8_t scaletable[256][256]",
-                      (self.project / "table.c").read_text())
+                      (self.project / "src/table.c").read_text())
         disabled = self.run_generate(PRECOMPUTED_SCALETABLE="0")
         self.assertEqual(disabled.returncode, 0, disabled.stderr)
         self.assertNotIn("const uint8_t scaletable[256][256]",
-                         (self.project / "table.c").read_text())
+                         (self.project / "src/table.c").read_text())
         self.assertIn("const rgba graytable[256]",
-                      (self.project / "table.c").read_text())
+                      (self.project / "src/table.c").read_text())
 
     def test_failure_keeps_prior_generated_sources(self):
         good = self.run_generate()
@@ -85,11 +85,11 @@ class GenerationTests(unittest.TestCase):
         result = self.run_generate(CPP="cc -E -x c", ENABLE_NLS="1",
                                    LOCALEDIR='/custom/"quoted"/locale')
         self.assertEqual(result.returncode, 0, result.stderr)
-        source = (self.project / "nlsini.c").read_text()
+        source = (self.project / "src/nlsini.c").read_text()
         self.assertIn('/custom/\\"quoted\\"/locale', source)
         compiler = subprocess.run(
-            ["cc", "-std=c11", "-D_DEFAULT_SOURCE=1", "-I", str(ROOT),
-             "-fsyntax-only", "nlsini.c"],
+            ["cc", "-std=c11", "-D_DEFAULT_SOURCE=1", "-I", str(ROOT / "src"),
+             "-fsyntax-only", "src/nlsini.c"],
             cwd=self.project, capture_output=True, text=True,
         )
         self.assertEqual(compiler.returncode, 0, compiler.stderr)
