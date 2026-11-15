@@ -23,17 +23,17 @@ sub shipsubarray (@) {
         pop @_ ;
     }
     my $last = pop @_ ;
-    print "  {" ;
-    my $left = 75 ;
-    for my $d ( (map{ $_ . "," } @_), "$last}," ) {
-        if( length($d) > $left ) {
-            print "\n   " ;
-            $left = 75 ;
+    my $line = "    {" ;
+    for my $d ( (map { "$_," } @_), "$last}," ) {
+        my $space = $line =~ /,$/ ? " " : "" ;
+        if( length($line) + length($space) + length($d) > 80 ) {
+            print "$line\n" ;
+            $line = "        $d" ;
+        } else {
+            $line .= $space . $d ;
         }
-        print $d ;
-        $left -= length($d) ;
     }
-    print "\n" ;
+    print "$line\n" ;
 }
 
 my $precompute_it = 1 ;
