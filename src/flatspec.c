@@ -260,7 +260,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback)
     if( spec->layers[i].isVisible ) {
       initLayer(&spec->layers[i]) ;
       if( verboseFlag ) {
-        fprintf(stderr,"%dx%d%+d%+d %s %s",
+        fprintf(stderr,"%dx%d%+" PRId64 "%+" PRId64 " %s %s",
                 spec->layers[i].dim.width, spec->layers[i].dim.height,
                 spec->layers[i].dim.c.l - spec->dim.c.l,
                 spec->layers[i].dim.c.t - spec->dim.c.t,
