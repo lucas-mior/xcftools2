@@ -15,14 +15,15 @@ makepixel(int x,int y,int *r,int *g,int *b,int *a) {
   double rad = sqrt(xx*xx+yy*yy) ;
   unsigned t  = x + abs((y - TEST_IMAGE_HEIGHT/2)) ;
   t = t / 10 + ((600 + y - TEST_IMAGE_HEIGHT/2) / 10)*77 ;
-  if( rad < 0.9 )
+  if( rad < 0.9 ) {
     *a = 255 ;
-  else if( rad < 1 )
+  } else if( rad < 1 ) {
     *a = 190 ;
-  else if( rad < 1.2 )
+  } else if( rad < 1.2 ) {
     *a = 73 ;
-  else
+  } else {
     *a = 0 ;
+  }
 
   t *= 3847822 ;
   t ^= 29938132 ;
@@ -30,6 +31,8 @@ makepixel(int x,int y,int *r,int *g,int *b,int *a) {
   *r = 120 * ((t >> 3) % 3) + 3 ;
   *g = 120 * ((t >> 7) % 3) + 3 ;
   *b = 120 * ((t >> 10) % 3) + 3 ;
+
+  return;
 }
 
 #include "mkbase.i"
