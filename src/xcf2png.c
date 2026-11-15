@@ -386,8 +386,8 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
 int
 main(int argc, char **argv) {
     int option;
-    const char *unzipper = NULL;
-    const char *infile = NULL;
+    char *unzipper = NULL;
+    char *infile = NULL;
 
     setlocale(LC_ALL, "");
     progname = argv[0];

@@ -73,8 +73,8 @@ int
 main(int argc, char **argv) {
     int i;
     int option;
-    const char *unzipper = NULL;
-    const char *infile = NULL;
+    char *unzipper = NULL;
+    char *infile = NULL;
     const char *pathSeparator = "|";
 
     setlocale(LC_ALL, "");

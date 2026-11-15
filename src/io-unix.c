@@ -16,19 +16,11 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#include "cbase.h"
 #include "xcftools.h"
-#include <errno.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#if HAVE_MMAP
-#include <sys/mman.h>
-#endif
 
-static FILE *xcfstream = 0;
+static FILE *xcfstream = NULL;
+static int64 xcf_alloc_capacity = 0;
 
 void
 free_or_close_xcf(void) {
@@ -36,38 +28,38 @@ free_or_close_xcf(void) {
         if (xcfstream) {
             munmap(xcf_file, xcf_length);
             fclose(xcfstream);
-            xcf_file = 0;
-            xcfstream = 0;
+            xcf_file = NULL;
+            xcfstream = NULL;
         } else {
-            free(xcf_file);
-            xcf_file = 0;
+            free2(xcf_file, xcf_alloc_capacity);
+            xcf_file = NULL;
+            xcf_alloc_capacity = 0;
         }
     }
 }
 
 void
-read_or_mmap_xcf(const char *filename, const char *unzipper) {
+read_or_mmap_xcf(char *filename, char *unzipper) {
     struct stat statbuf;
 
     free_or_close_xcf();
 
-    if (strcmp(filename, "-") != 0) {
+    if (!strequal(filename, "-")) {
         if (access(filename, R_OK) != 0) {
             FatalGeneric(21, "!%s", filename);
         }
     }
 
-    if (!unzipper) {
-        const char *pc;
-        pc = filename + strlen(filename);
-        if (pc - filename > 2 && strcmp(pc - 2, "gz") == 0) {
+    if (unzipper == NULL) {
+        char *pc = filename + strlen32(filename);
+        if (pc - filename > 2 && strequal(pc - 2, "gz")) {
             unzipper = "zcat";
-        } else if (pc - filename > 3 && strcmp(pc - 3, "bz2") == 0) {
+        } else if (pc - filename > 3 && strequal(pc - 3, "bz2")) {
             unzipper = "bzcat";
         } else {
             unzipper = "";
         }
-    } else if (strcmp(unzipper, "cat") == 0) {
+    } else if (strequal(unzipper, "cat")) {
         unzipper = "";
     }
 
@@ -77,7 +69,7 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
         int outfd;
 #if HAVE_MMAP
         xcfstream = tmpfile();
-        if (!xcfstream) {
+        if (xcfstream == NULL) {
             FatalUnexpected(_("!Cannot create temporary unzipped file"));
         }
         outfd = fileno(xcfstream);
@@ -87,7 +79,7 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
             FatalUnexpected("!Cannot create pipe for %s", unzipper);
         }
         xcfstream = fdopen(fh[1], "rb");
-        if (!xcfstream) {
+        if (xcfstream == NULL) {
             FatalUnexpected("!Cannot fdopen() unzipper pipe");
         }
         outfd = fh[0];
@@ -100,36 +92,36 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
             }
             fclose(xcfstream);
             execlp(unzipper, unzipper, filename, NULL);
-            fprintf(stderr, _("Cannot execute "));
+            fmt_fprintf(stderr, _("Cannot execute "));
             perror(unzipper);
             exit(126);
         }
 #if HAVE_MMAP
-        while (wait(&status) != pid)
-            ;
+        while (wait(&status) != pid) {
+        }
         if (WIFEXITED(status)) {
             status = WEXITSTATUS(status);
             if (status > 0) {
                 fclose(xcfstream);
-                xcfstream = 0;
+                xcfstream = NULL;
                 FatalGeneric(status, NULL);
             }
         } else {
             fclose(xcfstream);
-            xcfstream = 0;
+            xcfstream = NULL;
             FatalGeneric(126, _("%s terminated abnormally"), unzipper);
         }
 #else
         close(fh[0]);
 #endif
-    } else if (strcmp(filename, "-") == 0) {
+    } else if (strequal(filename, "-")) {
         xcfstream = fdopen(dup(0), "rb");
-        if (!xcfstream) {
+        if (xcfstream == NULL) {
             FatalUnexpected("!Cannot dup stdin for input");
         }
     } else {
         xcfstream = fopen(filename, "rb");
-        if (!xcfstream) {
+        if (xcfstream == NULL) {
             FatalGeneric(21, _("!Cannot open %s"), filename);
         }
     }
@@ -138,23 +130,21 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
         && (statbuf.st_mode & S_IFMT) == S_IFREG) {
         xcf_length = statbuf.st_size;
 #if HAVE_MMAP
-        xcf_file
-            = mmap(0, xcf_length, PROT_READ, MAP_SHARED, fileno(xcfstream), 0);
+        xcf_file = mmap(NULL, xcf_length, PROT_READ, MAP_SHARED,
+                        fileno(xcfstream), 0);
         if (xcf_file != (void *)-1) {
             return;
         }
         if (errno != ENODEV) {
-            int saved = errno;
+            int32 saved = errno;
             fclose(xcfstream);
-            xcf_file = 0;
+            xcf_file = NULL;
             errno = saved;
             FatalUnexpected("!Could not mmap input");
         }
 #endif
-        xcf_file = malloc(xcf_length);
-        if (xcf_file == 0) {
-            FatalUnexpected(_("Out of memory for xcf data"));
-        }
+        xcf_alloc_capacity = xcf_length;
+        xcf_file = malloc2(xcf_alloc_capacity);
         if (fread(xcf_file, 1, xcf_length, xcfstream) != xcf_length) {
             if (feof(xcfstream)) {
                 FatalUnexpected(_("XCF file shrunk while reading it"));
@@ -163,29 +153,30 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
             }
         }
         fclose(xcfstream);
-        xcfstream = 0;
+        xcfstream = NULL;
     } else {
-        size_t blocksize = 0x80000; /* 512 KB */
+        int64 blocksize = 0x80000; // 512 KB
         xcf_length = 0;
-        xcf_file = 0;
+        xcf_file = NULL;
+        xcf_alloc_capacity = 0;
         while (1) {
-            xcf_file = realloc(xcf_file, blocksize);
-            if (xcf_file == 0) {
-                FatalUnexpected(_("Out of memory for xcf data"));
+            if (xcf_length == (size_t)xcf_alloc_capacity) {
+                xcf_file = realloc2(xcf_file, xcf_alloc_capacity, blocksize,
+                                    SIZEOF(*xcf_file));
+                xcf_alloc_capacity = blocksize;
             }
             size_t actual = fread(xcf_file + xcf_length, 1,
-                                  blocksize - xcf_length, xcfstream);
+                                  xcf_alloc_capacity - xcf_length, xcfstream);
             xcf_length += actual;
             if (feof(xcfstream)) {
                 break;
             }
-            if (xcf_length < blocksize) {
+            if (xcf_length < (size_t)xcf_alloc_capacity) {
                 FatalUnexpected(_("!Could not read xcf data"));
             }
-            blocksize
-                += (blocksize >> 1) & ~(size_t)0x3FFF; /* 16 KB granularity */
+            blocksize += (blocksize >> 1) & ~(int64)0x3FFF; // 16 KB granularity
         }
         fclose(xcfstream);
-        xcfstream = 0;
+        xcfstream = NULL;
     }
 }

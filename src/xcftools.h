@@ -85,7 +85,7 @@ typedef uintptr XcfPtr;
 /* The following are exported from am OS-specific source file;
  * io-unix.c on unixish systems.
  */
-void read_or_mmap_xcf(const char *filename, const char *unzipper);
+void read_or_mmap_xcf(char *filename, char *unzipper);
 void free_or_close_xcf(void);
 
 /* ****************************************************************** */
