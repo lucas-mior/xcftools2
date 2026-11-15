@@ -18,7 +18,7 @@
 
 #include "pixels.h"
 #if !defined(PRECOMPUTED_SCALETABLE)
-uint8_t scaletable[256][256];
+uint8 scaletable[256][256];
 int ok_scaletable = 0;
 
 void

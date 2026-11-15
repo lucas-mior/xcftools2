@@ -45,7 +45,7 @@ usage(FILE *where) {
 }
 
 static int suppress_byline;
-static struct FlattenSpec flatspec;
+static FlattenSpec flatspec;
 static FILE *outfile = NULL;
 static FILE *transfile = NULL;
 
@@ -77,7 +77,7 @@ start_writing(FILE **f, int version) {
 }
 
 int
-put_pbm_row(FILE *file, unsigned num, rgba *pixels, rgba mask) {
+put_pbm_row(FILE *file, unsigned num, Rgba *pixels, Rgba mask) {
     unsigned out;
     unsigned i;
     int bitsleft = 8;
@@ -104,7 +104,7 @@ put_pbm_row(FILE *file, unsigned num, rgba *pixels, rgba mask) {
 }
 
 static void
-callback_common(unsigned num, rgba *pixels) {
+callback_common(unsigned num, Rgba *pixels) {
     if (flatspec.transmap_filename) {
         if (flatspec.partial_transparency_mode == ALLOW_PARTIAL_TRANSPARENCY) {
             unsigned i;
@@ -121,7 +121,7 @@ callback_common(unsigned num, rgba *pixels) {
             /* Partial transparency should have been caught in the flattener,
              * so just extract a single byte.
              */
-            put_pbm_row(transfile, num, pixels, (rgba)1 << ALPHA_SHIFT);
+            put_pbm_row(transfile, num, pixels, (Rgba)1 << ALPHA_SHIFT);
         }
     } else if (ALPHA(flatspec.default_pixel) < 128) {
         unsigned i;
@@ -136,7 +136,7 @@ callback_common(unsigned num, rgba *pixels) {
 }
 
 static void
-ppm_callback(unsigned num, rgba *pixels) {
+ppm_callback(unsigned num, Rgba *pixels) {
     unsigned i;
     if (outfile == NULL) {
         start_writing(&outfile, 6);
@@ -150,7 +150,7 @@ ppm_callback(unsigned num, rgba *pixels) {
 }
 
 static void
-pgm_callback(unsigned num, rgba *pixels) {
+pgm_callback(unsigned num, Rgba *pixels) {
     unsigned i;
     if (outfile == NULL) {
         start_writing(&outfile, 5);
@@ -168,13 +168,13 @@ pgm_callback(unsigned num, rgba *pixels) {
 }
 
 static void
-pbm_callback(unsigned num, rgba *pixels) {
+pbm_callback(unsigned num, Rgba *pixels) {
     if (outfile == NULL) {
         start_writing(&outfile, 4);
     }
     if (!put_pbm_row(outfile, num, pixels,
-                     ((rgba)255 << RED_SHIFT) + ((rgba)255 << GREEN_SHIFT)
-                         + ((rgba)255 << BLUE_SHIFT))) {
+                     ((Rgba)255 << RED_SHIFT) + ((Rgba)255 << GREEN_SHIFT)
+                         + ((Rgba)255 << BLUE_SHIFT))) {
         FatalGeneric(103, _("Monochrome output selected, but not all pixels "
                             "are black or white"));
     }
@@ -198,7 +198,7 @@ guess_color_mode(const char *string) {
     return COLOR_BY_FILENAME;
 }
 
-static lineCallback
+static LineCallback
 selectCallback(void) {
     if (flatspec.transmap_filename && ALPHA(flatspec.default_pixel) >= 128) {
         FatalGeneric(101, _("The -a option was given, "
@@ -286,7 +286,7 @@ main(int argc, char **argv) {
 
     complete_flatspec(&flatspec, NULL);
     if (flatspec.process_in_memory) {
-        rgba **allPixels = flattenAll(&flatspec);
+        Rgba **allPixels = flattenAll(&flatspec);
         analyse_colormode(&flatspec, allPixels, NULL);
         shipoutWithCallback(&flatspec, allPixels, selectCallback());
     } else {

@@ -114,7 +114,7 @@ main(int argc, char **argv) {
            XCF.width, XCF.height, _(showGimpImageBaseType(XCF.type)),
            XCF.numLayers, _(showXcfCompressionType(XCF.compression)));
     for (i = XCF.numLayers; i--;) {
-        printf("%c %dx%d%+" PRId64 "%+" PRId64 " %s %s",
+        printf("%c %dx%d%+lld%+lld %s %s",
                XCF.layers[i].isVisible ? '+' : '-', XCF.layers[i].dim.width,
                XCF.layers[i].dim.height, XCF.layers[i].dim.c.l,
                XCF.layers[i].dim.c.t, _(showGimpImageType(XCF.layers[i].type)),

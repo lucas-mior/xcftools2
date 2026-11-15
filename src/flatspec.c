@@ -22,7 +22,7 @@
 #include <string.h>
 
 void
-init_flatspec(struct FlattenSpec *spec) {
+init_flatspec(FlattenSpec *spec) {
     spec->window_mode = USE_CANVAS;
     spec->default_pixel = PERHAPS_ALPHA_CHANNEL;
     spec->numLayers = 0;
@@ -36,9 +36,9 @@ init_flatspec(struct FlattenSpec *spec) {
 }
 
 void
-add_layer_request(struct FlattenSpec *spec, char *layer) {
+add_layer_request(FlattenSpec *spec, char *layer) {
     spec->layers = realloc(spec->layers,
-                           sizeof(struct xcfLayer) * (1 + spec->numLayers));
+                           sizeof(XcfLayer) * (1 + spec->numLayers));
     if (spec->layers == NULL) {
         FatalUnexpected(_("Out of memory"));
     }
@@ -49,8 +49,8 @@ add_layer_request(struct FlattenSpec *spec, char *layer) {
     spec->numLayers += 1;
 }
 
-struct xcfLayer *
-lastlayerspec(struct FlattenSpec *spec, char *option) {
+XcfLayer *
+lastlayerspec(FlattenSpec *spec, char *option) {
     if (spec->numLayers == 0) {
         FatalGeneric(20,
                      _("The %s option must follow a layer name on the "
@@ -76,7 +76,7 @@ typeHasTransparency(GimpImageType type) {
 }
 
 static enum out_color_mode
-color_by_layers(struct FlattenSpec *spec) {
+color_by_layers(FlattenSpec *spec) {
     int colormap_is_colored = 0;
     enum out_color_mode grayish;
     int i;
@@ -126,7 +126,7 @@ color_by_layers(struct FlattenSpec *spec) {
 }
 
 void
-complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
+complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     int i;
     int anyPartial;
 
@@ -285,7 +285,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
         if (spec->layers[i].isVisible) {
             initLayer(&spec->layers[i]);
             if (verboseFlag) {
-                fprintf(stderr, "%dx%d%+" PRId64 "%+" PRId64 " %s %s",
+                fprintf(stderr, "%dx%d%+lld%+lld %s %s",
                         spec->layers[i].dim.width, spec->layers[i].dim.height,
                         spec->layers[i].dim.c.l - spec->dim.c.l,
                         spec->layers[i].dim.c.t - spec->dim.c.t,
@@ -315,8 +315,8 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
 }
 
 void
-analyse_colormode(struct FlattenSpec *spec, rgba **allPixels,
-                  guesser guess_callback) {
+analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
+                  ColorGuesser guess_callback) {
     unsigned x;
     unsigned y;
     int status;
@@ -364,14 +364,14 @@ analyse_colormode(struct FlattenSpec *spec, rgba **allPixels,
     status = 15 - (known_absent | assume_present);
 
     for (y = 0; status && y < spec->dim.height; y++) {
-        rgba *row = allPixels[y];
+        Rgba *row = allPixels[y];
         if ((status & 3) != 0) {
             /* We're still interested in color */
             for (x = 0; status && x < spec->dim.width; x++) {
                 if (NULLALPHA(row[x])) {
                     status &= ~8;
                 } else {
-                    rgba full = row[x] | (255 << ALPHA_SHIFT);
+                    Rgba full = row[x] | (255 << ALPHA_SHIFT);
                     if (!FULLALPHA(row[x])) {
                         status &= ~12;
                     }

@@ -46,7 +46,7 @@ usage(FILE *where) {
     }
 }
 
-static struct FlattenSpec flatspec;
+static FlattenSpec flatspec;
 
 static FILE *outfile = NULL;
 static png_structp libpng = NULL;
@@ -225,7 +225,7 @@ init_output(void) {
 }
 
 static void
-raw_callback(unsigned num, rgba *pixels) {
+raw_callback(unsigned num, Rgba *pixels) {
     (void)num;
     if (libpng == NULL) {
         init_output();
@@ -235,11 +235,11 @@ raw_callback(unsigned num, rgba *pixels) {
 }
 
 static void
-graying_callback(unsigned num, rgba *pixels) {
-    png_bytep fillptr = (uint8_t *)pixels;
+graying_callback(unsigned num, Rgba *pixels) {
+    png_bytep fillptr = (uint8 *)pixels;
     unsigned i;
     for (i = 0; i < num; i++) {
-        rgba pixel = pixels[i];
+        Rgba pixel = pixels[i];
         int g = degrayPixel(pixel);
         if (g == -1) {
             FatalGeneric(
@@ -253,7 +253,7 @@ graying_callback(unsigned num, rgba *pixels) {
 }
 
 static void
-optimistic_palette_callback(unsigned num, rgba *pixels) {
+optimistic_palette_callback(unsigned num, Rgba *pixels) {
     unsigned prev_size = paletteSize;
     if (!palettify_row(pixels, num) || paletteSize != prev_size) {
         FatalUnexpected(
@@ -264,7 +264,7 @@ optimistic_palette_callback(unsigned num, rgba *pixels) {
 }
 
 static enum out_color_mode
-guessIndexed(struct FlattenSpec *spec, rgba *allPixels[]) {
+guessIndexed(FlattenSpec *spec, Rgba *allPixels[]) {
     if (allPixels == NULL) {
         if (spec->gimpish_indexed && colormapLength) {
             unsigned i;
@@ -289,7 +289,7 @@ guessIndexed(struct FlattenSpec *spec, rgba *allPixels[]) {
     return COLOR_BY_CONTENTS;
 }
 
-static lineCallback
+static LineCallback
 selectCallback(void) {
     switch (flatspec.out_color_mode) {
     default:
@@ -307,14 +307,14 @@ selectCallback(void) {
 }
 
 /* findUnusedColor() will prefer to find a gray pixel */
-static rgba
-findUnusedColor(rgba *pixels[], unsigned width, unsigned height) {
+static Rgba
+findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
     size_t freqtab[256];
     unsigned x;
     unsigned y;
     unsigned i;
     unsigned j;
-    rgba sofar;
+    Rgba sofar;
 
     for (i = 0; i < 256; i++) {
         freqtab[i] = 0;
@@ -329,21 +329,21 @@ findUnusedColor(rgba *pixels[], unsigned width, unsigned height) {
     j = 0;
     for (i = 0; i < 256; i++) {
         if (freqtab[i] == 0) {
-            return ((rgba)i << RED_SHIFT) + ((rgba)i << GREEN_SHIFT)
-                   + ((rgba)i << BLUE_SHIFT) + ((rgba)255 << ALPHA_SHIFT);
+            return ((Rgba)i << RED_SHIFT) + ((Rgba)i << GREEN_SHIFT)
+                   + ((Rgba)i << BLUE_SHIFT) + ((Rgba)255 << ALPHA_SHIFT);
         }
         if (freqtab[i] < freqtab[j]) {
             j = i;
         }
     }
-    sofar = ((rgba)255 << ALPHA_SHIFT) + ((rgba)j << RED_SHIFT);
+    sofar = ((Rgba)255 << ALPHA_SHIFT) + ((Rgba)j << RED_SHIFT);
 
     for (i = 0; i < 256; i++) {
         freqtab[i] = 0;
     }
     for (y = 0; y < height; y++) {
         for (x = 0; x < width; x++) {
-            if (((((rgba)255 << ALPHA_SHIFT) + ((rgba)255 << RED_SHIFT))
+            if (((((Rgba)255 << ALPHA_SHIFT) + ((Rgba)255 << RED_SHIFT))
                  & pixels[y][x])
                 == sofar) {
                 freqtab[255 & (pixels[y][x] >> GREEN_SHIFT)]++;
@@ -353,21 +353,21 @@ findUnusedColor(rgba *pixels[], unsigned width, unsigned height) {
     j = 0;
     for (i = 0; i < 256; i++) {
         if (freqtab[i] == 0) {
-            return sofar + ((rgba)i << GREEN_SHIFT);
+            return sofar + ((Rgba)i << GREEN_SHIFT);
         }
         if (freqtab[i] < freqtab[j]) {
             j = i;
         }
     }
-    sofar += (rgba)j << GREEN_SHIFT;
+    sofar += (Rgba)j << GREEN_SHIFT;
 
     for (i = 0; i < 256; i++) {
         freqtab[i] = 0;
     }
     for (y = 0; y < height; y++) {
         for (x = 0; x < width; x++) {
-            if (((((rgba)255 << ALPHA_SHIFT) + ((rgba)255 << RED_SHIFT)
-                  + ((rgba)255 << GREEN_SHIFT))
+            if (((((Rgba)255 << ALPHA_SHIFT) + ((Rgba)255 << RED_SHIFT)
+                  + ((Rgba)255 << GREEN_SHIFT))
                  & pixels[y][x])
                 == sofar) {
                 freqtab[255 & (pixels[y][x] >> BLUE_SHIFT)]++;
@@ -376,7 +376,7 @@ findUnusedColor(rgba *pixels[], unsigned width, unsigned height) {
     }
     for (i = 0; i < 256; i++) {
         if (freqtab[i] == 0) {
-            return sofar + ((rgba)i << BLUE_SHIFT);
+            return sofar + ((Rgba)i << BLUE_SHIFT);
         }
     }
 
@@ -426,7 +426,7 @@ main(int argc, char **argv) {
 
     complete_flatspec(&flatspec, guessIndexed);
     if (flatspec.process_in_memory) {
-        rgba **allPixels = flattenAll(&flatspec);
+        Rgba **allPixels = flattenAll(&flatspec);
 
         analyse_colormode(&flatspec, allPixels, guessIndexed);
 
@@ -435,7 +435,7 @@ main(int argc, char **argv) {
         if (flatspec.partial_transparency_mode != ALLOW_PARTIAL_TRANSPARENCY
             && !FULLALPHA(flatspec.default_pixel)
             && flatspec.out_color_mode != COLOR_INDEXED) {
-            rgba unused = findUnusedColor(allPixels, flatspec.dim.width,
+            Rgba unused = findUnusedColor(allPixels, flatspec.dim.width,
                                           flatspec.dim.height);
             if (unused
                 && (flatspec.out_color_mode == COLOR_RGB

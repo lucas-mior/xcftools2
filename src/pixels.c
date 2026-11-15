@@ -25,11 +25,11 @@
 #include <string.h>
 #include <zlib.h>
 
-rgba colormap[256];
+Rgba colormap[256];
 unsigned colormapLength = 0;
 
 int
-degrayPixel(rgba pixel) {
+degrayPixel(Rgba pixel) {
     if (((pixel >> RED_SHIFT) & 255) == ((pixel >> GREEN_SHIFT) & 255)
         && ((pixel >> RED_SHIFT) & 255) == ((pixel >> BLUE_SHIFT) & 255)) {
         return (pixel >> RED_SHIFT) & 255;
@@ -39,28 +39,29 @@ degrayPixel(rgba pixel) {
 
 /* ****************************************************************** */
 
-typedef const struct _convertParams {
+struct ConvertParams {
     int bpp;
     int shift[4];
-    uint32_t base_pixel;
-    const rgba *lookup;
-} convertParams;
+    uint32 base_pixel;
+    const Rgba *lookup;
+};
 #define RGB_SHIFT RED_SHIFT, GREEN_SHIFT, BLUE_SHIFT
 #define OPAQUE (255 << ALPHA_SHIFT)
-static convertParams convertRGB = {3, {RGB_SHIFT}, OPAQUE, 0};
-static convertParams convertRGBA = {4, {RGB_SHIFT, ALPHA_SHIFT}, 0, 0};
-static convertParams convertGRAY = {1, {-1}, OPAQUE, graytable};
-static convertParams convertGRAYA = {2, {-1, ALPHA_SHIFT}, 0, graytable};
-static convertParams convertINDEXED = {1, {-1}, OPAQUE, colormap};
-static convertParams convertINDEXEDA = {2, {-1, ALPHA_SHIFT}, 0, colormap};
+static const ConvertParams convertRGB = {3, {RGB_SHIFT}, OPAQUE, 0};
+static const ConvertParams convertRGBA = {4, {RGB_SHIFT, ALPHA_SHIFT}, 0, 0};
+static const ConvertParams convertGRAY = {1, {-1}, OPAQUE, graytable};
+static const ConvertParams convertGRAYA = {2, {-1, ALPHA_SHIFT}, 0, graytable};
+static const ConvertParams convertINDEXED = {1, {-1}, OPAQUE, colormap};
+static const ConvertParams convertINDEXEDA =
+    {2, {-1, ALPHA_SHIFT}, 0, colormap};
 
-static convertParams convertColormap = {3, {RGB_SHIFT}, 0, 0};
-static convertParams convertChannel = {1, {ALPHA_SHIFT}, 0, 0};
+static const ConvertParams convertColormap = {3, {RGB_SHIFT}, 0, 0};
+static const ConvertParams convertChannel = {1, {ALPHA_SHIFT}, 0, 0};
 
 /* ****************************************************************** */
 
-static inline xcfptr_t
-tileDirectoryOneLevel(struct tileDimensions *dim, xcfptr_t ptr) {
+static inline XcfPtr
+tileDirectoryOneLevel(TileDimensions *dim, XcfPtr ptr) {
     if (ptr == 0) {
         return 0;
     }
@@ -72,10 +73,9 @@ tileDirectoryOneLevel(struct tileDimensions *dim, xcfptr_t ptr) {
 }
 
 static void
-initTileDirectory(struct tileDimensions *dim, struct xcfTiles *tiles,
-                  const char *type) {
-    xcfptr_t ptr;
-    xcfptr_t data;
+initTileDirectory(TileDimensions *dim, XcfTiles *tiles, const char *type) {
+    XcfPtr ptr;
+    XcfPtr data;
 
     ptr = tiles->hierarchy;
     tiles->hierarchy = 0;
@@ -99,7 +99,7 @@ initTileDirectory(struct tileDimensions *dim, struct xcfTiles *tiles,
      * the bpp value and a list of "level" pointers; but only the
      * first level actually contains data.
      */
-    if (xcfL(ptr) != (uint32_t)tiles->params->bpp) {
+    if (xcfL(ptr) != (uint32)tiles->params->bpp) {
         FatalBadXCF("%" PRIu32 " bytes per pixel for %s drawable", xcfL(ptr),
                     type);
     }
@@ -114,17 +114,17 @@ initTileDirectory(struct tileDimensions *dim, struct xcfTiles *tiles,
         FatalBadXCF("Wrong sized tile directory at %" PRIXPTR, ptr);
     }
 #if defined(WORDS_BIGENDIAN)
-    if ((xcfPsz == sizeof(xcfptr_t))
+    if ((xcfPsz == sizeof(XcfPtr))
 #if !defined(CAN_DO_UNALIGNED_WORDS)
-        && ((ptr & (sizeof(xcfptr_t) - 1)) == 0)
+        && ((ptr & (sizeof(XcfPtr) - 1)) == 0)
 #endif
     )
-        tiles->tileptrs = (xcfptr_t *)(xcf_file + ptr);
+        tiles->tileptrs = (XcfPtr *)(xcf_file + ptr);
     else
 #endif
     {
         unsigned i;
-        tiles->tileptrs = xcfmalloc(dim->ntiles * sizeof(xcfptr_t));
+        tiles->tileptrs = xcfmalloc(dim->ntiles * sizeof(XcfPtr));
         for (i = 0; i < dim->ntiles; i++) {
             tiles->tileptrs[i] = xcfP(ptr + i * xcfPsz);
         }
@@ -132,7 +132,7 @@ initTileDirectory(struct tileDimensions *dim, struct xcfTiles *tiles,
 }
 
 void
-initLayer(struct xcfLayer *layer) {
+initLayer(XcfLayer *layer) {
     if (layer->dim.ntiles == 0
         || (layer->pixels.hierarchy == 0 && layer->mask.hierarchy == 0)) {
         return;
@@ -157,11 +157,11 @@ initLayer(struct xcfLayer *layer) {
     layer->mask.params = &convertChannel;
     initTileDirectory(&layer->dim, &layer->mask, "layer mask");
 }
-static void copyStraightPixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
-                               convertParams *params);
+static void copyStraightPixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
+                               const ConvertParams *params);
 void
 initColormap(void) {
-    uint32_t ncolors;
+    uint32 ncolors;
     if (XCF.colormapptr == 0) {
         colormapLength = 0;
         return;
@@ -190,20 +190,20 @@ initColormap(void) {
 
 /* ****************************************************************** */
 
-struct Tile *
-newTile(struct rect r) {
+Tile *
+newTile(Rect r) {
     unsigned npixels = (unsigned)(r.b - r.t) * (unsigned)(r.r - r.l);
-    struct Tile *data
-        = xcfmalloc(sizeof(struct Tile)
-                    - sizeof(rgba) * (TILE_HEIGHT * TILE_WIDTH - npixels));
+    Tile *data
+        = xcfmalloc(sizeof(Tile)
+                    - sizeof(Rgba) * (TILE_HEIGHT * TILE_WIDTH - npixels));
     data->count = npixels;
     data->refcount = 1;
     data->summary = 0;
     return data;
 }
 
-struct Tile *
-forkTile(struct Tile *tile) {
+Tile *
+forkTile(Tile *tile) {
     if (++tile->refcount <= 0) {
         FatalUnsupportedXCF(_("Unbelievably many layers?\n"
                               "More likely to be a bug in %s"),
@@ -213,16 +213,16 @@ forkTile(struct Tile *tile) {
 }
 
 void
-freeTile(struct Tile *tile) {
+freeTile(Tile *tile) {
     if (--tile->refcount == 0) {
         xcffree(tile);
     }
 }
 
-summary_t
-tileSummary(struct Tile *tile) {
+TileSummary
+tileSummary(Tile *tile) {
     unsigned i;
-    summary_t summary;
+    TileSummary summary;
     if ((tile->summary & TILESUMMARY_UPTODATE) != 0) {
         return tile->summary;
     }
@@ -242,7 +242,7 @@ tileSummary(struct Tile *tile) {
 }
 
 void
-fillTile(struct Tile *tile, rgba data) {
+fillTile(Tile *tile, Rgba data) {
     unsigned i;
     for (i = 0; i < tile->count; i++) {
         tile->pixels[i] = data;
@@ -261,13 +261,13 @@ fillTile(struct Tile *tile, rgba data) {
 /* ****************************************************************** */
 
 static void
-copyDecodedPixels(rgba *dest, unsigned npixels, uint8_t *bp,
-                  convertParams *params) {
+copyDecodedPixels(Rgba *dest, unsigned npixels, uint8 *bp,
+                  const ConvertParams *params) {
     unsigned bpp = params->bpp;
-    const rgba *lookup = params->lookup;
-    rgba base_pixel = params->base_pixel;
+    const Rgba *lookup = params->lookup;
+    Rgba base_pixel = params->base_pixel;
     while (npixels--) {
-        rgba pixel = base_pixel;
+        Rgba pixel = base_pixel;
         unsigned i;
         for (i = 0; i < bpp; i++) {
             if (params->shift[i] < 0) {
@@ -281,21 +281,21 @@ copyDecodedPixels(rgba *dest, unsigned npixels, uint8_t *bp,
 }
 
 static void
-copyStraightPixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
-                   convertParams *params) {
+copyStraightPixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
+                   const ConvertParams *params) {
     unsigned bpp = params->bpp;
-    uint8_t *bp = xcf_file + ptr;
+    uint8 *bp = xcf_file + ptr;
     xcfCheckspace(ptr, bpp * npixels, "pixel array (%u x %d bpp) at %" PRIXPTR,
                   npixels, bpp, ptr);
     copyDecodedPixels(dest, npixels, bp, params);
 }
 
 static void
-copyDeflatedPixels(rgba *dest, unsigned pixels, xcfptr_t ptr,
-                   convertParams *params) {
+copyDeflatedPixels(Rgba *dest, unsigned pixels, XcfPtr ptr,
+                   const ConvertParams *params) {
     z_stream zs;
     int zret;
-    uint8_t buf[TILE_WIDTH * TILE_HEIGHT * 4 + 1];
+    uint8 buf[TILE_WIDTH * TILE_HEIGHT * 4 + 1];
     size_t expected;
     size_t supplied;
     size_t remaining;
@@ -359,11 +359,11 @@ copyDeflatedPixels(rgba *dest, unsigned pixels, xcfptr_t ptr,
 }
 
 static inline void
-copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
-              convertParams *params) {
+copyRLEpixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
+              const ConvertParams *params) {
     unsigned i;
     unsigned j;
-    rgba base_pixel = params->base_pixel;
+    Rgba base_pixel = params->base_pixel;
 
 #if defined(xDEBUG)
     fprintf(stderr,
@@ -401,21 +401,21 @@ copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
                             ptr, i, npixels - j);
             }
             if (countspec >= 0) {
-                rgba data;
+                Rgba data;
                 xcfCheckspace(ptr, 1, "RLE repeated byte");
-                data = (uint32_t)xcf_file[ptr++] << shift;
+                data = (uint32)xcf_file[ptr++] << shift;
                 while (count--) {
                     dest[j++] += data;
                 }
             } else {
                 xcfCheckspace(ptr, count, "RLE literal bytes");
                 while (count--) {
-                    dest[j++] += (uint32_t)xcf_file[ptr++] << shift;
+                    dest[j++] += (uint32)xcf_file[ptr++] << shift;
                 }
             }
         }
         if (i == 0 && params->shift[0] < 0) {
-            const rgba *lookup = params->lookup;
+            const Rgba *lookup = params->lookup;
             base_pixel = params->base_pixel;
             for (j = npixels; j--;) {
                 dest[j] = lookup[dest[j] - base_pixel] + base_pixel;
@@ -435,7 +435,7 @@ copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
 }
 
 static inline void
-copyTilePixels(struct Tile *dest, xcfptr_t ptr, convertParams *params) {
+copyTilePixels(Tile *dest, XcfPtr ptr, const ConvertParams *params) {
     if (FULLALPHA(params->base_pixel)) {
         dest->summary
             = TILESUMMARY_UPTODATE + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
@@ -458,10 +458,9 @@ copyTilePixels(struct Tile *dest, xcfptr_t ptr, convertParams *params) {
     }
 }
 
-static struct Tile *
-getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
-                   struct rect want) {
-    struct Tile *tile = newTile(want);
+static Tile *
+getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
+    Tile *tile = newTile(want);
 
     assert(want.l < want.r && want.t < want.b);
     if (tiles->tileptrs == 0) {
@@ -489,8 +488,8 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
     /* OK, we must construct the wanted tile as a jigsaw */
     {
         unsigned width = want.r - want.l;
-        rgba *pixvert = tile->pixels;
-        rgba *pixhoriz;
+        Rgba *pixvert = tile->pixels;
+        Rgba *pixhoriz;
         int y;
         int ty;
         int l0;
@@ -542,7 +541,7 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
                 cnum = (c1 > want.r ? want.r : c1) - x;
 
                 {
-                    static struct Tile tmptile;
+                    static Tile tmptile;
                     unsigned dwidth = c1 - c0;
                     unsigned i;
                     unsigned j;
@@ -573,7 +572,7 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
 }
 
 void
-applyMask(struct Tile *tile, struct Tile *mask) {
+applyMask(Tile *tile, Tile *mask) {
     unsigned i;
     assertTileCompatibility(tile, mask);
     assert(tile->count == mask->count);
@@ -587,9 +586,9 @@ applyMask(struct Tile *tile, struct Tile *mask) {
     freeTile(mask);
 }
 
-struct Tile *
-getLayerTile(struct xcfLayer *layer, struct rect *where) {
-    struct Tile *data;
+Tile *
+getLayerTile(XcfLayer *layer, Rect *where) {
+    Tile *data;
 
 #if defined(xDEBUG)
     fprintf(stderr, "getLayerTile(%s): (%d-%d),(%d-%d)\n", layer->name,
@@ -607,12 +606,12 @@ getLayerTile(struct xcfLayer *layer, struct rect *where) {
         return data;
     }
     if (layer->hasMask) {
-        struct Tile *mask
+        Tile *mask
             = getMaskOrLayerTile(&layer->dim, &layer->mask, *where);
         applyMask(data, mask);
     }
     if (layer->opacity < 255) {
-        const uint8_t *ourtable;
+        const uint8 *ourtable;
         unsigned i;
         invalidateSummary(data, ~(TILESUMMARY_CRISP | TILESUMMARY_ALLFULL));
         INIT_SCALETABLE_IF(1);

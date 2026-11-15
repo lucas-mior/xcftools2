@@ -178,10 +178,10 @@ OPTION('b',--background,(color) select background color,
   }
   if( r == (unsigned)-1 )
     FatalGeneric(20,_("Unknown background color '%s'"),optarg);
-  flatspec.default_pixel = ((rgba)255 << ALPHA_SHIFT)
-    + ((rgba)r << RED_SHIFT)
-    + ((rgba)g << GREEN_SHIFT)
-    + ((rgba)b << BLUE_SHIFT);
+  flatspec.default_pixel = ((Rgba)255 << ALPHA_SHIFT)
+    + ((Rgba)r << RED_SHIFT)
+    + ((Rgba)g << GREEN_SHIFT)
+    + ((Rgba)b << BLUE_SHIFT);
   break ;
 }
 

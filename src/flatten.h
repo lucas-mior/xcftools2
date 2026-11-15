@@ -26,11 +26,11 @@
 #define PERHAPS_ALPHA_CHANNEL (NEWALPHA(0, 1))
 #define FORCE_ALPHA_CHANNEL (NEWALPHA(0, 2))
 #define CHECKERED_BACKGROUND (NEWALPHA(0, 200))
-struct FlattenSpec {
-    struct tileDimensions dim;
-    rgba default_pixel;
+typedef struct FlattenSpec {
+    TileDimensions dim;
+    Rgba default_pixel;
     int numLayers;
-    struct xcfLayer *layers;
+    XcfLayer *layers;
 
     const char *transmap_filename;
     const char *output_filename;
@@ -56,26 +56,26 @@ struct FlattenSpec {
     } window_mode;
     int process_in_memory;
     int gimpish_indexed;
-};
+} FlattenSpec;
 
 /* From flatspec.c */
 
-void init_flatspec(struct FlattenSpec *);
+void init_flatspec(FlattenSpec *);
 
-void add_layer_request(struct FlattenSpec *, char *name);
-struct xcfLayer *lastlayerspec(struct FlattenSpec *, char *option);
+void add_layer_request(FlattenSpec *, char *name);
+XcfLayer *lastlayerspec(FlattenSpec *, char *option);
 
-typedef enum out_color_mode (*guesser)(struct FlattenSpec *, rgba **);
+typedef enum out_color_mode (*ColorGuesser)(FlattenSpec *, Rgba **);
 
 /* Call this after processing options, and after opening the XCF file */
-void complete_flatspec(struct FlattenSpec *, guesser);
-void analyse_colormode(struct FlattenSpec *, rgba **allPixels, guesser);
+void complete_flatspec(FlattenSpec *, ColorGuesser);
+void analyse_colormode(FlattenSpec *, Rgba **allPixels, ColorGuesser);
 
 /* From flatten.c */
 
-typedef void (*lineCallback)(unsigned num, rgba *pixels);
-void flattenIncrementally(struct FlattenSpec *, lineCallback);
-rgba **flattenAll(struct FlattenSpec *);
-void shipoutWithCallback(struct FlattenSpec *, rgba **pixels, lineCallback);
+typedef void (*LineCallback)(unsigned num, Rgba *pixels);
+void flattenIncrementally(FlattenSpec *, LineCallback);
+Rgba **flattenAll(FlattenSpec *);
+void shipoutWithCallback(FlattenSpec *, Rgba **pixels, LineCallback);
 
 #endif /* FLATTEN_H */

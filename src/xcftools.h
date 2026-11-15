@@ -38,7 +38,7 @@ void nls_init(void);
 #define N_(s) (s)
 
 // cbase.h provides standard integer types and printf format macros.
-typedef uintptr xcfptr_t;
+typedef uintptr XcfPtr;
 
 // Preserve the original optimization attributes behind cbase compiler flags.
 #if CC_GCC || CC_CLANG
@@ -111,12 +111,12 @@ noreturn void gpl_blurb(void);
 FILE *openout(const char *);
 void closeout(FILE *, const char *);
 
-struct rect {
-    int64_t t;
-    int64_t b;
-    int64_t l;
-    int64_t r;
-};
+typedef struct Rect {
+    int64 t;
+    int64 b;
+    int64 l;
+    int64 r;
+} Rect;
 
 #define isSubrect(A, B)                                                        \
   ((A).l >= (B).l && (A).r <= (B).r && (A).t >= (B).t && (A).b <= (B).b)
@@ -130,12 +130,12 @@ extern uint8 *xcf_file;
 extern size_t xcf_length;
 extern int use_utf8;
 
-void xcfCheckspace(xcfptr_t addr, int spaceafter, const char *format, ...)
+void xcfCheckspace(XcfPtr addr, int spaceafter, const char *format, ...)
     ATTR_PRINTF(3, 4);
-xcfptr_t xcfOffset(xcfptr_t addr, int spaceafter);
+XcfPtr xcfOffset(XcfPtr addr, int spaceafter);
 
-int xcfNextprop(xcfptr_t *master, xcfptr_t *body);
-const char *xcfString(xcfptr_t ptr, xcfptr_t *after);
+int xcfNextprop(XcfPtr *master, XcfPtr *body);
+const char *xcfString(XcfPtr ptr, XcfPtr *after);
 
 /* These are hardcoded in the Gimp sources: */
 #define TILE_SHIFT 6
@@ -150,50 +150,54 @@ const char *xcfString(xcfptr_t ptr, xcfptr_t *after);
 #define TILE_TOP(y) ((y) & -TILE_HEIGHT)
 #define TILE_NUM(x) ((x) >> TILE_SHIFT)
 
-struct tileDimensions {
-    struct rect c;
-    unsigned width;
-    unsigned height;
-    unsigned tilesx;
-    unsigned tilesy;
-    unsigned ntiles;
-};
+typedef struct TileDimensions {
+    Rect c;
+    uint32 width;
+    uint32 height;
+    uint32 tilesx;
+    uint32 tilesy;
+    uint32 ntiles;
+} TileDimensions;
 /* computeDimensions assumes that width, height, c.l, and c.t are set */
-void computeDimensions(struct tileDimensions *);
+void computeDimensions(TileDimensions *);
 
-struct xcfTiles {
-    const struct _convertParams *params;
-    xcfptr_t *tileptrs;
-    xcfptr_t hierarchy;
-};
+typedef struct ConvertParams ConvertParams;
 
-struct xcfLayer {
-    struct tileDimensions dim;
+typedef struct XcfTiles {
+    const ConvertParams *params;
+    XcfPtr *tileptrs;
+    XcfPtr hierarchy;
+} XcfTiles;
+
+typedef struct XcfLayer {
+    TileDimensions dim;
     const char *name;
     GimpLayerModeEffects mode;
     GimpImageType type;
-    unsigned int opacity;
+    uint32 opacity;
     int isVisible;
     int hasMask;
-    xcfptr_t propptr;
-    struct xcfTiles pixels;
-    struct xcfTiles mask;
+    XcfPtr propptr;
+    XcfTiles pixels;
+    XcfTiles mask;
     int isGroup;
-    unsigned pathLength;
-    unsigned *path;
-};
+    uint32 pathLength;
+    uint32 *path;
+} XcfLayer;
 
-extern struct xcfImage {
+typedef struct XcfImage {
     int version;
-    unsigned width;
-    unsigned height;
+    uint32 width;
+    uint32 height;
     GimpImageBaseType type;
     GimpPrecision pformat;
     XcfCompressionType compression;
     int numLayers;
-    struct xcfLayer *layers;
-    xcfptr_t colormapptr;
-} XCF;
+    XcfLayer *layers;
+    XcfPtr colormapptr;
+} XcfImage;
+
+extern XcfImage XCF;
 
 void getBasicXcfInfo(void);
 

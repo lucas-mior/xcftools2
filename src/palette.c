@@ -32,7 +32,7 @@
  */
 
 unsigned paletteSize;
-rgba palette[MAX_PALETTE];
+Rgba palette[MAX_PALETTE];
 static int masterhash[HASH_SIZE];
 static int bucketlinks[MAX_PALETTE];
 
@@ -49,7 +49,7 @@ init_palette_hash(void) {
 }
 
 inline int
-lookup_or_intern(rgba color) {
+lookup_or_intern(Rgba color) {
     int *target = &masterhash[color % HASH_SIZE];
     while (*target >= 0) {
         if (palette[*target] == color) {
@@ -70,8 +70,8 @@ lookup_or_intern(rgba color) {
 }
 
 static inline void
-unpalettify_row(rgba *row, unsigned ncols) {
-    index_t *newrow = (index_t *)row;
+unpalettify_row(Rgba *row, unsigned ncols) {
+    PaletteIndex *newrow = (PaletteIndex *)row;
     unsigned i;
     for (i = ncols; i--;) {
         row[i] = palette[newrow[i]];
@@ -79,9 +79,9 @@ unpalettify_row(rgba *row, unsigned ncols) {
 }
 
 int
-palettify_row(rgba *row, unsigned ncols) {
-    index_t *newrow = (index_t *)row;
-    assert(sizeof(index_t) <= sizeof(rgba));
+palettify_row(Rgba *row, unsigned ncols) {
+    PaletteIndex *newrow = (PaletteIndex *)row;
+    assert(sizeof(PaletteIndex) <= sizeof(Rgba));
     unsigned i;
     for (i = 0; i < ncols; i++) {
         int j = lookup_or_intern(row[i]);
@@ -95,7 +95,7 @@ palettify_row(rgba *row, unsigned ncols) {
 }
 
 int
-palettify_rows(rgba *rows[], unsigned ncols, unsigned nlines) {
+palettify_rows(Rgba *rows[], unsigned ncols, unsigned nlines) {
     unsigned i;
     for (i = 0; i < nlines; i++) {
         if (!palettify_row(rows[i], ncols)) {

@@ -67,7 +67,7 @@ FatalBadXCF(const char *format, ...) {
 }
 
 void
-xcfCheckspace(xcfptr_t addr, int spaceafter, const char *format, ...) {
+xcfCheckspace(XcfPtr addr, int spaceafter, const char *format, ...) {
     if (spaceafter < 0 || xcf_length < (size_t)spaceafter
         || addr > xcf_length - (size_t)spaceafter) {
         va_list v;
@@ -108,8 +108,8 @@ xcfmalloc(size_t size) {
 
 void
 xcffree(void *block) {
-    if (xcf_file && (uint8_t *)block >= xcf_file
-        && (uint8_t *)block < xcf_file + xcf_length)
+    if (xcf_file && (uint8 *)block >= xcf_file
+        && (uint8 *)block < xcf_file + xcf_length)
         ;
     else {
         free(block);

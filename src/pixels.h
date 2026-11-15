@@ -42,17 +42,17 @@
  * significant byte on all archs - it is tested and used more
  * often than the visible channels.
  */
-typedef uint32 rgba;
+typedef uint32 Rgba;
 
 #define ALPHA_SHIFT 0
 #define RED_SHIFT 8
 #define GREEN_SHIFT 16
 #define BLUE_SHIFT 24
 
-#define ALPHA(rgba) ((uint8)(rgba))
-#define FULLALPHA(rgba) ((uint8)(rgba) == 255)
-#define NULLALPHA(rgba) ((uint8)(rgba) == 0)
-#define NEWALPHA(rgb, a) (((rgba)(rgb) & 0xFFFFFF00) + (a))
+#define ALPHA(value) ((uint8)(value))
+#define FULLALPHA(value) ((uint8)(value) == 255)
+#define NULLALPHA(value) ((uint8)(value) == 0)
+#define NEWALPHA(rgb, a) (((Rgba)(rgb) & 0xFFFFFF00) + (a))
 
 #if defined(PRECOMPUTED_SCALETABLE)
 extern const uint8 scaletable[256][256];
@@ -65,13 +65,13 @@ void mk_scaletable(void);
   (ok_scaletable || !(foo) || (mk_scaletable(), 0))
 #endif
 
-extern const rgba graytable[256];
-extern rgba colormap[256];
+extern const Rgba graytable[256];
+extern Rgba colormap[256];
 extern unsigned colormapLength;
-void initLayer(struct xcfLayer *);
+void initLayer(XcfLayer *);
 void initColormap();
 
-int degrayPixel(rgba); /* returns -1 for non-gray pixels */
+int degrayPixel(Rgba); /* returns -1 for non-gray pixels */
 
 /* ******************************************************* */
 
@@ -84,48 +84,48 @@ int degrayPixel(rgba); /* returns -1 for non-gray pixels */
 /* This is probably the only common architecture where small constants
  * are more efficient for byte operations.
  */
-typedef int8 summary_t;
-typedef short int refcount_t;
+typedef int8 TileSummary;
+typedef short int TileRefcount;
 #else
-typedef int summary_t;
-typedef int refcount_t;
+typedef int TileSummary;
+typedef int TileRefcount;
 #endif
 
 #define TILESUMMARY_UPTODATE 8
 #define TILESUMMARY_ALLNULL 4
 #define TILESUMMARY_ALLFULL 2
 #define TILESUMMARY_CRISP 1 /* everyting either null or full */
-struct Tile {
-    refcount_t refcount;
-    summary_t summary; /* a combination of TIMESUMMARY_FOO constatns */
-    unsigned count;
-    rgba pixels[TILE_WIDTH*TILE_HEIGHT];
-};
+typedef struct Tile {
+    TileRefcount refcount;
+    TileSummary summary; /* a combination of TIMESUMMARY_FOO constatns */
+    uint32 count;
+    Rgba pixels[TILE_WIDTH*TILE_HEIGHT];
+} Tile;
 /* Actually, the Tile structures that get allocated many not have
  * room for that many pixels. We subtract the space for those we don't
  * use - which is Not Legal C, but ought to be portable.
- *  OTOH, one can also use a static struct Tile for temporary storage.
+ *  OTOH, one can also use a static Tile for temporary storage.
  */
 
 #define assertTileCompatibility(t1, t2) ASSERT((t1)->count == (t2)->count)
 
-struct Tile *newTile(struct rect);
-struct Tile *forkTile(struct Tile *);
-void freeTile(struct Tile *);
+Tile *newTile(Rect);
+Tile *forkTile(Tile *);
+void freeTile(Tile *);
 #define invalidateSummary(tile, mask)                                          \
   do {                                                                         \
     ASSERT((tile)->refcount == 1);                                             \
     (tile)->summary &= mask;                                                   \
   } while (0)
-summary_t tileSummary(struct Tile *) XCF_PURE;
+TileSummary tileSummary(Tile *) XCF_PURE;
 
-void fillTile(struct Tile *, rgba);
+void fillTile(Tile *, Rgba);
 
 /* applyMask() destructively changes tile,
  * applyMask() gets ownership of mask
  */
-void applyMask(struct Tile *tile, struct Tile *mask);
+void applyMask(Tile *tile, Tile *mask);
 
-struct Tile *getLayerTile(struct xcfLayer *, struct rect *);
+Tile *getLayerTile(XcfLayer *, Rect *);
 
 #endif /* PIXELS_H */

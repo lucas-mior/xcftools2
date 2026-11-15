@@ -23,8 +23,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static rgba XCF_NOINLINE XCF_CONST_FN
-composite_one(rgba bot, rgba top) {
+static Rgba XCF_NOINLINE XCF_CONST_FN
+composite_one(Rgba bot, Rgba top) {
     unsigned tfrac;
     unsigned alpha;
 
@@ -60,17 +60,17 @@ composite_one(rgba bot, rgba top) {
          */
     }
     return (alpha << ALPHA_SHIFT)
-           + ((uint32_t)scaletable[tfrac][255 & (top >> RED_SHIFT)]
+           + ((uint32)scaletable[tfrac][255 & (top >> RED_SHIFT)]
               << RED_SHIFT)
-           + ((uint32_t)scaletable[tfrac][255 & (top >> GREEN_SHIFT)]
+           + ((uint32)scaletable[tfrac][255 & (top >> GREEN_SHIFT)]
               << GREEN_SHIFT)
-           + ((uint32_t)scaletable[tfrac][255 & (top >> BLUE_SHIFT)]
+           + ((uint32)scaletable[tfrac][255 & (top >> BLUE_SHIFT)]
               << BLUE_SHIFT)
-           + ((uint32_t)scaletable[255 ^ tfrac][255 & (bot >> RED_SHIFT)]
+           + ((uint32)scaletable[255 ^ tfrac][255 & (bot >> RED_SHIFT)]
               << RED_SHIFT)
-           + ((uint32_t)scaletable[255 ^ tfrac][255 & (bot >> GREEN_SHIFT)]
+           + ((uint32)scaletable[255 ^ tfrac][255 & (bot >> GREEN_SHIFT)]
               << GREEN_SHIFT)
-           + ((uint32_t)scaletable[255 ^ tfrac][255 & (bot >> BLUE_SHIFT)]
+           + ((uint32)scaletable[255 ^ tfrac][255 & (bot >> BLUE_SHIFT)]
               << BLUE_SHIFT);
 }
 
@@ -78,8 +78,8 @@ composite_one(rgba bot, rgba top) {
  * merge_normal() will share ownership of top.
  * Return: may be shared.
  */
-static struct Tile *XCF_NOINLINE
-merge_normal(struct Tile *bot, struct Tile *top) {
+static Tile *XCF_NOINLINE
+merge_normal(Tile *bot, Tile *top) {
     unsigned i;
     assertTileCompatibility(bot, top);
 
@@ -129,49 +129,49 @@ merge_normal(struct Tile *bot, struct Tile *top) {
 #define exotic_combinator static inline unsigned XCF_CONST_FN
 
 exotic_combinator
-ucombine_ADDITION(uint8_t bot, uint8_t top) {
+ucombine_ADDITION(uint8 bot, uint8 top) {
     return bot + top > 255 ? 255 : bot + top;
 }
 
 exotic_combinator
-ucombine_SUBTRACT(uint8_t bot, uint8_t top) {
+ucombine_SUBTRACT(uint8 bot, uint8 top) {
     return top > bot ? 0 : bot - top;
 }
 
 exotic_combinator
-ucombine_LIGHTEN_ONLY(uint8_t bot, uint8_t top) {
+ucombine_LIGHTEN_ONLY(uint8 bot, uint8 top) {
     return top > bot ? top : bot;
 }
 
 exotic_combinator
-ucombine_DARKEN_ONLY(uint8_t bot, uint8_t top) {
+ucombine_DARKEN_ONLY(uint8 bot, uint8 top) {
     return top < bot ? top : bot;
 }
 
 exotic_combinator
-ucombine_DIFFERENCE(uint8_t bot, uint8_t top) {
+ucombine_DIFFERENCE(uint8 bot, uint8 top) {
     return top > bot ? top - bot : bot - top;
 }
 
 exotic_combinator
-ucombine_MULTIPLY(uint8_t bot, uint8_t top) {
+ucombine_MULTIPLY(uint8 bot, uint8 top) {
     return scaletable[bot][top];
 }
 
 exotic_combinator
-ucombine_DIVIDE(uint8_t bot, uint8_t top) {
+ucombine_DIVIDE(uint8 bot, uint8 top) {
     int result = (int)bot * 256 / (1 + top);
     return result >= 256 ? 255 : result;
 }
 
 exotic_combinator
-ucombine_SCREEN(uint8_t bot, uint8_t top) {
+ucombine_SCREEN(uint8 bot, uint8 top) {
     /* An inverted version of "multiply" */
     return 255 ^ scaletable[255 - bot][255 - top];
 }
 
 exotic_combinator
-ucombine_OVERLAY(uint8_t bot, uint8_t top) {
+ucombine_OVERLAY(uint8 bot, uint8 top) {
     return scaletable[bot][bot]
            + 2 * scaletable[top][scaletable[bot][255 - bot]];
     /* This strange formula is equivalent to
@@ -185,17 +185,17 @@ ucombine_OVERLAY(uint8_t bot, uint8_t top) {
 }
 
 exotic_combinator
-ucombine_DODGE(uint8_t bot, uint8_t top) {
+ucombine_DODGE(uint8 bot, uint8 top) {
     return ucombine_DIVIDE(bot, 255 - top);
 }
 
 exotic_combinator
-ucombine_BURN(uint8_t bot, uint8_t top) {
+ucombine_BURN(uint8 bot, uint8 top) {
     return 255 - ucombine_DIVIDE(255 - bot, top);
 }
 
 exotic_combinator
-ucombine_HARDLIGHT(uint8_t bot, uint8_t top) {
+ucombine_HARDLIGHT(uint8 bot, uint8 top) {
     if (top >= 128) {
         return 255 ^ scaletable[255 - bot][2 * (255 - top)];
     } else {
@@ -207,18 +207,18 @@ ucombine_HARDLIGHT(uint8_t bot, uint8_t top) {
 }
 
 exotic_combinator
-ucombine_GRAIN_EXTRACT(uint8_t bot, uint8_t top) {
+ucombine_GRAIN_EXTRACT(uint8 bot, uint8 top) {
     int temp = (int)bot - (int)top + 128;
     return temp < 0 ? 0 : temp >= 256 ? 255 : temp;
 }
 
 exotic_combinator
-ucombine_GRAIN_MERGE(uint8_t bot, uint8_t top) {
+ucombine_GRAIN_MERGE(uint8 bot, uint8 top) {
     int temp = (int)bot + (int)top - 128;
     return temp < 0 ? 0 : temp >= 256 ? 255 : temp;
 }
 
-struct HSV {
+typedef struct Hsv {
     enum {
         HUE_RED_GREEN_BLUE,
         HUE_RED_BLUE_GREEN,
@@ -230,13 +230,13 @@ struct HSV {
     unsigned ch1;
     unsigned ch2;
     unsigned ch3;
-};
+} Hsv;
 
 static void
-RGBtoHSV(rgba rgb, struct HSV *hsv) {
-    unsigned RED = (uint8_t)(rgb >> RED_SHIFT);
-    unsigned GREEN = (uint8_t)(rgb >> GREEN_SHIFT);
-    unsigned BLUE = (uint8_t)(rgb >> BLUE_SHIFT);
+RGBtoHSV(Rgba rgb, Hsv *hsv) {
+    unsigned RED = (uint8)(rgb >> RED_SHIFT);
+    unsigned GREEN = (uint8)(rgb >> GREEN_SHIFT);
+    unsigned BLUE = (uint8)(rgb >> BLUE_SHIFT);
 #define HEXTANT(b, m, t)                                                       \
   hsv->ch1 = b, hsv->ch2 = m, hsv->ch3 = t, hsv->hue = HUE_##b##_##m##_##t
     if (GREEN <= RED) {
@@ -263,8 +263,7 @@ RGBtoHSV(rgba rgb, struct HSV *hsv) {
  * merge_exotic() reads but does not free top.
  */
 static void XCF_NOINLINE
-merge_exotic(struct Tile *bot, const struct Tile *top,
-                                       GimpLayerModeEffects mode) {
+merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
     unsigned i;
     assertTileCompatibility(bot, top);
     if ((bot->summary & TILESUMMARY_ALLNULL) != 0) {
@@ -279,7 +278,7 @@ merge_exotic(struct Tile *bot, const struct Tile *top,
     INIT_SCALETABLE_IF(1);
 
     for (i = 0; i < top->count; i++) {
-        uint32_t RED, GREEN, BLUE;
+        uint32 RED, GREEN, BLUE;
         if (NULLALPHA(bot->pixels[i]) || NULLALPHA(top->pixels[i])) {
             continue;
         }
@@ -315,7 +314,7 @@ merge_exotic(struct Tile *bot, const struct Tile *top,
         case GIMP_SATURATION_MODE:
         case GIMP_VALUE_MODE:
         case GIMP_COLOR_MODE: {
-            static struct HSV hsvTop, hsvBot;
+            static Hsv hsvTop, hsvBot;
             RGBtoHSV(top->pixels[i], &hsvTop);
             if (mode == GIMP_HUE_MODE && hsvTop.ch1 == hsvTop.ch3) {
                 continue;
@@ -419,7 +418,7 @@ merge_exotic(struct Tile *bot, const struct Tile *top,
                              + (RED << RED_SHIFT) + (GREEN << GREEN_SHIFT)
                              + (BLUE << BLUE_SHIFT);
         } else {
-            rgba bp = bot->pixels[i];
+            Rgba bp = bot->pixels[i];
             /* In a sane world, the alpha of the top pixel would simply be
              * used to interpolate linearly between the bottom pixel's base
              * color and the effect-computed color.
@@ -436,14 +435,14 @@ merge_exotic(struct Tile *bot, const struct Tile *top,
             }
             bot->pixels[i]
                 = (bp & (255 << ALPHA_SHIFT))
-                  + ((rgba)scaletable[tfrac][RED] << RED_SHIFT)
-                  + ((rgba)scaletable[tfrac][GREEN] << GREEN_SHIFT)
-                  + ((rgba)scaletable[tfrac][BLUE] << BLUE_SHIFT)
-                  + ((rgba)scaletable[255 ^ tfrac][255 & (bp >> RED_SHIFT)]
+                  + ((Rgba)scaletable[tfrac][RED] << RED_SHIFT)
+                  + ((Rgba)scaletable[tfrac][GREEN] << GREEN_SHIFT)
+                  + ((Rgba)scaletable[tfrac][BLUE] << BLUE_SHIFT)
+                  + ((Rgba)scaletable[255 ^ tfrac][255 & (bp >> RED_SHIFT)]
                      << RED_SHIFT)
-                  + ((rgba)scaletable[255 ^ tfrac][255 & (bp >> GREEN_SHIFT)]
+                  + ((Rgba)scaletable[255 ^ tfrac][255 & (bp >> GREEN_SHIFT)]
                      << GREEN_SHIFT)
-                  + ((rgba)scaletable[255 ^ tfrac][255 & (bp >> BLUE_SHIFT)]
+                  + ((Rgba)scaletable[255 ^ tfrac][255 & (bp >> BLUE_SHIFT)]
                      << BLUE_SHIFT);
         }
     }
@@ -451,9 +450,9 @@ merge_exotic(struct Tile *bot, const struct Tile *top,
 }
 
 static void
-dissolveTile(struct Tile *tile) {
+dissolveTile(Tile *tile) {
     unsigned i;
-    summary_t summary;
+    TileSummary summary;
     assert(tile->refcount == 1);
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
@@ -477,9 +476,9 @@ dissolveTile(struct Tile *tile) {
 }
 
 static void
-roundAlpha(struct Tile *tile) {
+roundAlpha(Tile *tile) {
     unsigned i;
-    summary_t summary;
+    TileSummary summary;
     assert(tile->refcount == 1);
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
@@ -501,10 +500,9 @@ roundAlpha(struct Tile *tile) {
 /* flattenTopdown() shares ownership of top.
  * The return value may be a shared tile.
  */
-static struct Tile *
-flattenTopdown(struct FlattenSpec *spec, struct Tile *top, unsigned nlayers,
-               struct rect *where) {
-    struct Tile *tile;
+static Tile *
+flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
+    Tile *tile;
 
     while (nlayers--) {
         if (tileSummary(top) & TILESUMMARY_ALLFULL) {
@@ -533,10 +531,10 @@ flattenTopdown(struct FlattenSpec *spec, struct Tile *top, unsigned nlayers,
             top = merge_normal(tile, top);
             break;
         default: {
-            struct Tile *below, *above;
+            Tile *below, *above;
             unsigned i;
             if (!(top->summary & TILESUMMARY_ALLNULL)) {
-                rgba tile_or = 0;
+                Rgba tile_or = 0;
                 invalidateSummary(tile, 0);
                 for (i = 0; i < top->count; i++) {
                     if (FULLALPHA(top->pixels[i])) {
@@ -557,7 +555,7 @@ flattenTopdown(struct FlattenSpec *spec, struct Tile *top, unsigned nlayers,
             if (top->summary & TILESUMMARY_CRISP) {
                 above = forkTile(top);
             } else {
-                summary_t summary = TILESUMMARY_ALLNULL;
+                TileSummary summary = TILESUMMARY_ALLNULL;
                 above = newTile(*where);
                 for (i = 0; i < top->count; i++) {
                     if (FULLALPHA(top->pixels[i])) {
@@ -591,7 +589,7 @@ flattenTopdown(struct FlattenSpec *spec, struct Tile *top, unsigned nlayers,
 }
 
 static void
-addBackground(struct FlattenSpec *spec, struct Tile *tile, unsigned ncols) {
+addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
     unsigned i;
 
     if (tileSummary(tile) & TILESUMMARY_ALLFULL) {
@@ -617,7 +615,7 @@ addBackground(struct FlattenSpec *spec, struct Tile *tile, unsigned ncols) {
         INIT_SCALETABLE_IF(!(tile->summary & TILESUMMARY_CRISP));
         for (i = 0; i < tile->count; i++) {
             if (!FULLALPHA(tile->pixels[i])) {
-                rgba fillwith = ((i / ncols) ^ (i % ncols)) & 8 ? 0x66 : 0x99;
+                Rgba fillwith = ((i / ncols) ^ (i % ncols)) & 8 ? 0x66 : 0x99;
                 fillwith = graytable[fillwith] + (255 << ALPHA_SHIFT);
                 if (NULLALPHA(tile->pixels[i])) {
                     tile->pixels[i] = fillwith;
@@ -654,15 +652,15 @@ addBackground(struct FlattenSpec *spec, struct Tile *tile, unsigned ncols) {
 }
 
 void
-flattenIncrementally(struct FlattenSpec *spec, lineCallback callback) {
-    rgba *rows[TILE_HEIGHT];
+flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
+    Rgba *rows[TILE_HEIGHT];
     unsigned i;
     unsigned y;
     unsigned nrows;
     unsigned ncols;
-    struct rect where;
-    struct Tile *tile;
-    static struct Tile toptile;
+    Rect where;
+    Tile *tile;
+    static Tile toptile;
 
     toptile.count = TILE_HEIGHT * TILE_WIDTH;
     fillTile(&toptile, 0);
@@ -716,17 +714,17 @@ flattenIncrementally(struct FlattenSpec *spec, lineCallback callback) {
     }
 }
 
-static rgba **collectPointer;
+static Rgba **collectPointer;
 
 static void
-collector(unsigned num, rgba *row) {
+collector(unsigned num, Rgba *row) {
     (void)num;
     *collectPointer++ = row;
 }
 
-rgba **
-flattenAll(struct FlattenSpec *spec) {
-    rgba **rows = xcfmalloc(spec->dim.height * sizeof(rgba *));
+Rgba **
+flattenAll(FlattenSpec *spec) {
+    Rgba **rows = xcfmalloc(spec->dim.height * sizeof(Rgba *));
     if (verboseFlag) {
         fprintf(stderr, _("Flattening image ..."));
     }
@@ -739,8 +737,7 @@ flattenAll(struct FlattenSpec *spec) {
 }
 
 void
-shipoutWithCallback(struct FlattenSpec *spec, rgba **pixels,
-                    lineCallback callback) {
+shipoutWithCallback(FlattenSpec *spec, Rgba **pixels, LineCallback callback) {
     unsigned i;
     for (i = 0; i < spec->dim.height; i++) {
         callback(spec->dim.width, pixels[i]);

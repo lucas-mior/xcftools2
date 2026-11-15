@@ -27,13 +27,13 @@
 #define ICONV_CONST const
 #endif
 
-uint8_t *xcf_file = 0;
-xcfptr_t xcf_length;
+uint8 *xcf_file = 0;
+XcfPtr xcf_length;
 int use_utf8 = 0;
 
-xcfptr_t
-xcfOffset(xcfptr_t addr, int spaceafter) {
-    xcfptr_t apparent;
+XcfPtr
+xcfOffset(XcfPtr addr, int spaceafter) {
+    XcfPtr apparent;
     xcfCheckspace(addr, xcfPsz, "(xcfOffset)");
     apparent = xcfP(addr);
     xcfCheckspace(apparent, spaceafter,
@@ -43,9 +43,9 @@ xcfOffset(xcfptr_t addr, int spaceafter) {
 }
 
 int
-xcfNextprop(xcfptr_t *master, xcfptr_t *body) {
-    xcfptr_t ptr;
-    uint32_t length, total, minlength;
+xcfNextprop(XcfPtr *master, XcfPtr *body) {
+    XcfPtr ptr;
+    uint32 length, total, minlength;
     PropType type;
     ptr = *master;
     xcfCheckspace(ptr, 8, "(property header)");
@@ -55,7 +55,7 @@ xcfNextprop(xcfptr_t *master, xcfptr_t *body) {
 
     switch (type) {
     case PROP_COLORMAP: {
-        uint32_t ncolors;
+        uint32 ncolors;
         xcfCheckspace(ptr + 8, 4, "(colormap length)");
         ncolors = xcfL(ptr + 8);
         if (ncolors > 256) {
@@ -103,8 +103,8 @@ xcfNextprop(xcfptr_t *master, xcfptr_t *body) {
 }
 
 const char *
-xcfString(xcfptr_t ptr, xcfptr_t *after) {
-    uint32_t length;
+xcfString(XcfPtr ptr, XcfPtr *after) {
+    uint32 length;
     unsigned i;
     ICONV_CONST char *utf8master;
 
@@ -209,19 +209,19 @@ xcfString(xcfptr_t ptr, xcfptr_t *after) {
 /* ****************************************************************** */
 
 void
-computeDimensions(struct tileDimensions *d) {
+computeDimensions(TileDimensions *d) {
     // [ CVE-2019-5086 and CVE-2019-5087 ]
     // This part of code is the check to prevent integer overflow, see
     // CVE-2019-5086 and CVE-2019-5087
 
     if ((d->c.l + d->width) * 4 > INT_MAX) {
-        fprintf(stderr, ("Width is too large (%ld)! Stopping execution...\n"),
+        fprintf(stderr, ("Width is too large (%lld)! Stopping execution...\n"),
                 (d->c.l + d->width));
         exit(EXIT_FAILURE);
     }
 
     if ((d->c.t + d->height) * 4 > INT_MAX) {
-        fprintf(stderr, ("Height is too large (%ld)! Stopping execution...\n"),
+        fprintf(stderr, ("Height is too large (%lld)! Stopping execution...\n"),
                 (d->c.t + d->height));
         exit(EXIT_FAILURE);
     }
@@ -235,11 +235,11 @@ computeDimensions(struct tileDimensions *d) {
     d->ntiles = d->tilesx * d->tilesy;
 }
 
-struct xcfImage XCF;
+XcfImage XCF;
 
 void
 getBasicXcfInfo(void) {
-    xcfptr_t ptr, data, layerfile;
+    XcfPtr ptr, data, layerfile;
     PropType type;
     int i;
     unsigned j;
@@ -298,9 +298,9 @@ getBasicXcfInfo(void) {
     for (XCF.numLayers = 0; xcfOffset(ptr, 8 * 4);
          XCF.numLayers++, ptr += xcfPsz)
         ;
-    XCF.layers = xcfmalloc(XCF.numLayers * sizeof(struct xcfLayer));
+    XCF.layers = xcfmalloc(XCF.numLayers * sizeof(XcfLayer));
     for (i = 0; i < XCF.numLayers; i++) {
-        struct xcfLayer *L = XCF.layers + i;
+        XcfLayer *L = XCF.layers + i;
         ptr = xcfP(layerfile + xcfPsz * (XCF.numLayers - 1 - i));
 
         L->mode = GIMP_NORMAL_MODE;

@@ -335,7 +335,7 @@ generate_sources() {
         done
         # table.c always contains graytable, even without precomputed scale data.
         "$PERL" mktablec.pl > table.c
-        if ! grep -Fq 'const rgba graytable[256]' table.c; then
+        if ! grep -Fq 'const Rgba graytable[256]' table.c; then
             echo 'Missing generated graytable' >&2
             exit 1
         fi
