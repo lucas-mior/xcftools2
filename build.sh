@@ -896,6 +896,7 @@ clean_generated() {
     rm -f -- po/da.mo manpo/xcfinfo.da.1 manpo/xcf2pnm.da.1 \
         manpo/xcf2png.da.1 manpo/xcfview.da.1
     rm -f -- bin/xcfinfo bin/xcf2pnm bin/xcf2png bin/xcfview
+    rm -f -- bin/.xcfinfo.* bin/.xcf2pnm.* bin/.xcf2png.* bin/.xcfview.*
     rmdir -- bin 2>/dev/null || :
     echo 'Removed generated sources, manuals, translations and binaries'
 }
