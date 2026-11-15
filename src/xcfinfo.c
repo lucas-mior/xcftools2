@@ -71,8 +71,8 @@ print_layer_path(int32 layer_index, char *path_separator) {
 
 int
 main(int argc, char **argv) {
-    int i;
-    int option;
+    int32 i;
+    int32 option;
     char *unzipper = NULL;
     char *infile = NULL;
     char *pathSeparator = "|";
@@ -94,10 +94,9 @@ main(int argc, char **argv) {
             if (infile) {
                 FatalGeneric(20,
                              _("Only one XCF file per command line, please"));
-            } else {
-                infile = optarg;
-                break;
             }
+            infile = optarg;
+            break;
         case '?':
             usage(stderr);
         default:

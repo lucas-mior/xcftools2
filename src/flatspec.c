@@ -45,33 +45,32 @@ last_layer_spec(FlattenSpec *spec, char *option) {
 
 static enum out_color_mode
 color_by_layers(FlattenSpec *spec) {
-    int colormap_is_colored = 0;
+    bool colormap_is_colored = false;
     enum out_color_mode grayish;
-    int i;
+    int32 i;
 
     if (spec->default_pixel == CHECKERED_BACKGROUND) {
         grayish = COLOR_GRAY;
     } else {
-        int degrayed = degray_pixel(spec->default_pixel);
+        int32 degrayed = degray_pixel(spec->default_pixel);
         if (degrayed < 0) {
             return COLOR_RGB;
-        } else if (spec->gimpish_indexed
-                   && (degrayed == 0 || degrayed == 255)) {
+        }
+        if (spec->gimpish_indexed && (degrayed == 0 || degrayed == 255)) {
             grayish = COLOR_MONO;
         } else {
             grayish = COLOR_GRAY;
         }
     }
-    for (i = 0; i < (int)colormap_length; i += 1) {
+    for (i = 0; i < (int32)colormap_length; i += 1) {
         if (colormap[i] == NEWALPHA(0, 0) || colormap[i] == NEWALPHA(-1, 0)) {
             continue;
         }
         if (degray_pixel(colormap[i]) == -1) {
-            colormap_is_colored = 1;
+            colormap_is_colored = true;
             break;
-        } else {
-            grayish = COLOR_GRAY;
         }
+        grayish = COLOR_GRAY;
     }
     for (i = 0; i < spec->numLayers; i += 1) {
         switch (spec->layers[i].type) {
@@ -95,8 +94,8 @@ color_by_layers(FlattenSpec *spec) {
 
 void
 complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
-    int i;
-    int anyPartial;
+    int32 i;
+    bool any_partial = false;
 
     /* Find the layers to convert.
      */
@@ -106,9 +105,9 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     } else {
         for (i = 0; i < spec->numLayers; i += 1) {
             enum GimpLayerModeEffects mode;
-            int opacity;
-            int hasMask;
-            int j;
+            int32 opacity;
+            int32 hasMask;
+            int32 j;
 
             for (j = 0;; j += 1) {
                 if (j == XCF.numLayers) {
@@ -120,13 +119,18 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
                     break;
                 }
             }
-            mode = spec->layers[i].mode == (enum GimpLayerModeEffects)-1
-                       ? XCF.layers[j].mode
-                       : spec->layers[i].mode;
-            opacity = spec->layers[i].opacity == 9999 ? XCF.layers[j].opacity
-                                                      : spec->layers[i].opacity;
-            hasMask = spec->layers[i].hasMask == -1 ? XCF.layers[j].hasMask
-                                                    : spec->layers[i].hasMask;
+            mode = spec->layers[i].mode;
+            opacity = spec->layers[i].opacity;
+            hasMask = spec->layers[i].hasMask;
+            if (mode == (enum GimpLayerModeEffects)-1) {
+                mode = XCF.layers[j].mode;
+            }
+            if (opacity == 9999) {
+                opacity = XCF.layers[j].opacity;
+            }
+            if (hasMask == -1) {
+                hasMask = XCF.layers[j].hasMask;
+            }
             if (hasMask && !XCF.layers[j].hasMask
                 && XCF.layers[j].mask.hierarchy == 0) {
                 FatalGeneric(22, _("Layer '%s' has no layer mask to enable"),
@@ -165,13 +169,13 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
 
     /* compute dimensions of the window */
     if (spec->window_mode == AUTOCROP) {
-        int first = 1;
+        bool first = true;
         for (i = 0; i < spec->numLayers; i += 1) {
             if (spec->layers[i].isVisible) {
                 computeDimensions(&spec->layers[i].dim);
                 if (first) {
                     spec->dim = spec->layers[i].dim;
-                    first = 0;
+                    first = false;
                 } else {
                     if (spec->dim.c.l > spec->layers[i].dim.c.l) {
                         spec->dim.c.l = spec->layers[i].dim.c.l;
@@ -222,7 +226,6 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
 
     /* See if there is a completely covering layer somewhere in the stack */
     /* Also check if partial transparency is possible */
-    anyPartial = 0;
     for (i = spec->numLayers; i > 0;) {
         i -= 1;
         if (!spec->layers[i].isVisible) {
@@ -232,7 +235,7 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
             && spec->layers[i].type != GIMP_GRAY_IMAGE
             && spec->layers[i].type != GIMP_INDEXED_IMAGE)) {
             if (spec->layers[i].mode == GIMP_NORMAL_MODE) {
-                anyPartial = 1;
+                any_partial = true;
             }
         } else if (isSubrect(spec->dim.c, spec->layers[i].dim.c)
                    && !spec->layers[i].hasMask
@@ -250,12 +253,12 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
             if (spec->default_pixel != FORCE_ALPHA_CHANNEL) {
                 spec->default_pixel = NEWALPHA(colormap[0], 255);
             }
-            anyPartial = 0;
+            any_partial = false;
             break;
         }
     }
     if (spec->partial_transparency_mode == ALLOW_PARTIAL_TRANSPARENCY
-        && (!anyPartial || ALPHA(spec->default_pixel) >= 128)) {
+        && (!any_partial || ALPHA(spec->default_pixel) >= 128)) {
         spec->partial_transparency_mode = PARTIAL_TRANSPARENCY_IMPOSSIBLE;
     }
 
@@ -298,16 +301,16 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
 void
 analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
                   ColorGuesser guess_callback) {
-    unsigned x;
-    unsigned y;
-    int status;
+    uint32 x;
+    uint32 y;
+    int32 status;
     /* 8 - looking for any transparency
      * 4 - looking for partially transparent pixels
      * 2 - looking for pixels other than black and white
      * 1 - looking for colored pixels
      */
-    int known_absent = 0;
-    int assume_present = 0;
+    int32 known_absent = 0;
+    int32 assume_present = 0;
 
     if (spec->out_color_mode == COLOR_BY_CONTENTS && guess_callback) {
         spec->out_color_mode = guess_callback(spec, allPixels);
