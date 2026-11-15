@@ -10,8 +10,8 @@
 
 void
 makepixel(int x, int y, int *r, int *g, int *b, int *a) {
-  double yy = 2*(double)y/(TEST_IMAGE_HEIGHT-1) - 1 ;
-  double xx = 2*(double)x/(TEST_IMAGE_WIDTH-1) - 1 ;
+  double yy = 2*(double)y/(TEST_IMAGE_HEIGHT - 1) - 1 ;
+  double xx = 2*(double)x/(TEST_IMAGE_WIDTH - 1) - 1 ;
   double rad = sqrt(xx*xx+yy*yy) ;
   unsigned t  = x + abs((y - TEST_IMAGE_HEIGHT/2)) ;
   t = t / 10 + ((600 + y - TEST_IMAGE_HEIGHT/2) / 10)*77 ;
