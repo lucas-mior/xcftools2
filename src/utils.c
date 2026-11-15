@@ -25,9 +25,8 @@
 const char *progname = "$0";
 int verboseFlag = 0;
 
-static void
-__ATTRIBUTE__((__noreturn__))
-    vFatalGeneric(int status, const char *format, va_list args) {
+static noreturn void
+vFatalGeneric(int status, const char *format, va_list args) {
     if (format) {
         if (*format == '!') {
             vfprintf(stderr, format + 1, args);

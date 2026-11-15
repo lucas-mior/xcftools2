@@ -37,80 +37,43 @@ void nls_init(void);
 #endif
 #define N_(s) (s)
 
-#if HAVE_INTTYPES_H
-#define __STDC_FORMAT_MACROS
-#include <inttypes.h>
-#else
-/* These legacy fall-backs will probably work on every system
- * that does not supply a inttypes.h ... */
-typedef unsigned char uint8_t;
-typedef unsigned long int uint32_t, uintptr_t;
-typedef signed char int8_t;
-typedef signed long int int32_t;
-#define PRIX32 "lX"
-#define PRIu32 "lu"
-#define PRIXPTR "lX"
-#endif
-
+// cbase.h provides standard integer types and printf format macros.
 typedef uintptr xcfptr_t;
 
-#if __GNUC__
-#define __ATTRIBUTE__ __attribute__
+// Preserve the original optimization attributes behind cbase compiler flags.
+#if CC_GCC || CC_CLANG
+#define XCF_NOINLINE __attribute__((noinline))
+#define XCF_PURE __attribute__((pure))
+#define XCF_CONST_FN __attribute__((const))
 #else
-#define __ATTRIBUTE__(x)
+#define XCF_NOINLINE
+#define XCF_PURE
+#define XCF_CONST_FN
 #endif
 
-#if HAVE_NETINET_IN_H
-#include <netinet/in.h>
-#elif HAVE_ARPA_INET_H
-#include <arpa/inet.h>
-#elif WORDS_BIGENDIAN
-#define ntohl(x) (x)
-#else
-static inline uint32_t
-ntohl(uint32_t a) {
-    return (a << 24) + ((a & 0xFF00) << 8) + ((a >> 8) & 0xFF00) + (a >> 24);
-}
-#endif
-
+// cbase/libc.h already provides the POSIX network headers on Unix targets.
+// Targets without those headers use the bytewise XCF decoding path below.
 #if !defined(HAVE_STRCASECMP)
 #define strcasecmp strcmp
 #endif
 
 /* Read a single word value from the XCF file */
 
-/* Use + instead of | because that allows LEA instructions */
+/* Assemble big-endian words from bytes when platform conversion is absent. */
 #define xcfBE(a)                                                               \
-  (((uint32_t)xcf_file[(a)] << 24) + ((uint32_t)xcf_file[(a) + 1] << 16) +     \
-   ((uint32_t)xcf_file[(a) + 2] << 8) + ((uint32_t)xcf_file[(a) + 3]))
-#define xcfLE(a)                                                               \
-  (((uint32_t)xcf_file[(a)]) + ((uint32_t)xcf_file[(a) + 1] << 8) +            \
-   ((uint32_t)xcf_file[(a) + 2] << 16) + ((uint32_t)xcf_file[(a) + 3] << 24))
+  (((uint32)xcf_file[(a)] << 24) + ((uint32)xcf_file[(a) + 1] << 16) +         \
+   ((uint32)xcf_file[(a) + 2] << 8) + ((uint32)xcf_file[(a) + 3]))
 
-#if CAN_DO_UNALIGNED_WORDS
-#define xcfL(a) ntohl(*(uint32_t *)(xcf_file + (a)))
+#if OS_UNIX && CAN_DO_UNALIGNED_WORDS
+#define xcfL(a) ntohl(*(uint32 *)(xcf_file + (a)))
+#elif OS_UNIX
+#define xcfL(a) ((a) & 3 ? xcfBE(a) : ntohl(*(uint32 *)(xcf_file + (a))))
 #else
-#define xcfL(a) ((a) & 3 ? xcfBE(a) : ntohl(*(uint32_t *)(xcf_file + (a))))
+#define xcfL(a) xcfBE(a)
 #endif
 
-/* Similarly, for doubleword values */
-
-#define xcfLBE(a)                                                              \
-  (((uint64_t)xcf_file[(a)] << 56) + ((uint64_t)xcf_file[(a) + 1] << 48) +     \
-   ((uint64_t)xcf_file[(a) + 2] << 40) + ((uint64_t)xcf_file[(a) + 1] << 32) + \
-   ((uint64_t)xcf_file[(a) + 2] << 24) + ((uint64_t)xcf_file[(a) + 1] << 16) + \
-   ((uint64_t)xcf_file[(a) + 2] << 8) + ((uint64_t)xcf_file[(a) + 3]))
-#define xcfLLE(a)                                                              \
-  (((uint64_t)xcf_file[(a)]) + ((uint64_t)xcf_file[(a) + 1] << 8) +            \
-   ((uint64_t)xcf_file[(a) + 2] << 16) + ((uint64_t)xcf_file[(a) + 1] << 24) + \
-   ((uint64_t)xcf_file[(a) + 2] << 32) + ((uint64_t)xcf_file[(a) + 1] << 40) + \
-   ((uint64_t)xcf_file[(a) + 2] << 48) + ((uint64_t)xcf_file[(a) + 3] << 56))
-
-#if CAN_DO_UNALIGNED_WORDS
-#define xcfLL(a) be64toh(*(uint64_t *)(xcf_file + (a)))
-#else
-#define xcfLL(a) ((a) & 7 ? xcfLBE(a) : be64toh(*(uint64_t *)(xcf_file + (a))))
-#endif
+/* An XCF doubleword is two consecutive big-endian words. */
+#define xcfLL(a) (((uint64)xcfL(a) << 32) + xcfL((a) + 4))
 
 /* Simiarly, for pointer values */
 
@@ -134,22 +97,25 @@ extern int verboseFlag;
 void *xcfmalloc(size_t size);
 void xcffree(void *);
 
-void FatalGeneric(int status, const char *format, ...)
-    __ATTRIBUTE__((format(printf, 2, 3), __noreturn__));
-void FatalUnexpected(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
-void FatalBadXCF(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
-void FatalUnsupportedXCF(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
+noreturn void FatalGeneric(int status, const char *format, ...)
+    ATTR_PRINTF(2, 3);
+noreturn void FatalUnexpected(const char *format, ...)
+    ATTR_PRINTF(1, 2);
+noreturn void FatalBadXCF(const char *format, ...)
+    ATTR_PRINTF(1, 2);
+noreturn void FatalUnsupportedXCF(const char *format, ...)
+    ATTR_PRINTF(1, 2);
 
-void gpl_blurb(void) __ATTRIBUTE__((__noreturn__));
+noreturn void gpl_blurb(void);
 
 FILE *openout(const char *);
 void closeout(FILE *, const char *);
 
 struct rect {
-    int64_t t, b, l, r;
+    int64_t t;
+    int64_t b;
+    int64_t l;
+    int64_t r;
 };
 
 #define isSubrect(A, B)                                                        \
@@ -160,12 +126,12 @@ struct rect {
 /* ****************************************************************** */
 /* xcf-general.c */
 
-extern uint8_t *xcf_file;
+extern uint8 *xcf_file;
 extern size_t xcf_length;
 extern int use_utf8;
 
 void xcfCheckspace(xcfptr_t addr, int spaceafter, const char *format, ...)
-    __ATTRIBUTE__((format(printf, 3, 4)));
+    ATTR_PRINTF(3, 4);
 xcfptr_t xcfOffset(xcfptr_t addr, int spaceafter);
 
 int xcfNextprop(xcfptr_t *master, xcfptr_t *body);

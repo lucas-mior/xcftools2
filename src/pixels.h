@@ -116,7 +116,7 @@ void freeTile(struct Tile *);
     assert((tile)->refcount == 1);                                             \
     (tile)->summary &= mask;                                                   \
   } while (0)
-summary_t __ATTRIBUTE__((pure)) tileSummary(struct Tile *);
+summary_t tileSummary(struct Tile *) XCF_PURE;
 
 void fillTile(struct Tile *, rgba);
 

@@ -23,8 +23,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static rgba
-__ATTRIBUTE__((noinline, const)) composite_one(rgba bot, rgba top) {
+static rgba XCF_NOINLINE XCF_CONST_FN
+composite_one(rgba bot, rgba top) {
     unsigned tfrac;
     unsigned alpha;
 
@@ -78,8 +78,8 @@ __ATTRIBUTE__((noinline, const)) composite_one(rgba bot, rgba top) {
  * merge_normal() will share ownership of top.
  * Return: may be shared.
  */
-static struct Tile *
-__ATTRIBUTE__((noinline)) merge_normal(struct Tile *bot, struct Tile *top) {
+static struct Tile *XCF_NOINLINE
+merge_normal(struct Tile *bot, struct Tile *top) {
     unsigned i;
     assertTileCompatibility(bot, top);
 
@@ -126,7 +126,7 @@ __ATTRIBUTE__((noinline)) merge_normal(struct Tile *bot, struct Tile *top) {
     return bot;
 }
 
-#define exotic_combinator static inline unsigned __ATTRIBUTE__((const))
+#define exotic_combinator static inline unsigned XCF_CONST_FN
 
 exotic_combinator
 ucombine_ADDITION(uint8_t bot, uint8_t top) {
@@ -262,8 +262,8 @@ RGBtoHSV(rgba rgb, struct HSV *hsv) {
 /* merge_exotic() destructively updates bot.
  * merge_exotic() reads but does not free top.
  */
-static void
-__ATTRIBUTE__((noinline)) merge_exotic(struct Tile *bot, const struct Tile *top,
+static void XCF_NOINLINE
+merge_exotic(struct Tile *bot, const struct Tile *top,
                                        GimpLayerModeEffects mode) {
     unsigned i;
     assertTileCompatibility(bot, top);
