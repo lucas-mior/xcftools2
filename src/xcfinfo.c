@@ -2,7 +2,7 @@
  *
  * This file was written by Henning Makholm <henning@makholm.net>
  * It is hereby in the public domain.
- * 
+ *
  * In jurisdictions that do not recognise grants of copyright to the
  * public domain: I, the author and (presumably, in those jurisdictions)
  * copyright holder, hereby permit anyone to distribute and use this code,
@@ -17,121 +17,111 @@
  */
 
 #include "xcftools.h"
+#include <locale.h>
 #include <stdlib.h>
 #include <string.h>
-#include <locale.h>
 #if HAVE_GETOPT_H
 #include <getopt.h>
 #else
 #include <unistd.h>
 #endif
 #ifndef HAVE_GETOPT_LONG
-#define getopt_long(argc,argv,optstring,l1,l2) getopt(argc,argv,optstring)
+#define getopt_long(argc, argv, optstring, l1, l2) getopt(argc, argv, optstring)
 #endif
 
 #include "xcfinfo.oi"
 
-static void
-usage(FILE *where)
-{
-  fprintf(where,_("Usage: %s [options] filename.xcf[.gz]\n"),progname) ;
-  fprintf(where,_("Options:\n"));
-  opt_usage(where) ;
-  if( where == stderr ) {
+static void usage(FILE *where) {
+  fprintf(where, _("Usage: %s [options] filename.xcf[.gz]\n"), progname);
+  fprintf(where, _("Options:\n"));
+  opt_usage(where);
+  if (where == stderr) {
     exit(1);
   }
 }
 
-static void
-printLayerPath
-( unsigned layerIndex, const char* pathSeparator )
-{
-  unsigned depth, i ;
+static void printLayerPath(unsigned layerIndex, const char *pathSeparator) {
+  unsigned depth, i;
 
-  if( layerIndex >= (unsigned)XCF.numLayers )
-    FatalBadXCF("Invalid layer index %u",layerIndex);
+  if (layerIndex >= (unsigned)XCF.numLayers)
+    FatalBadXCF("Invalid layer index %u", layerIndex);
 
-  depth = XCF.layers[layerIndex].pathLength ;
-  if( depth == 0 )
-    return ;
+  depth = XCF.layers[layerIndex].pathLength;
+  if (depth == 0)
+    return;
 
-  for( i = layerIndex + 1 ; i < (unsigned)XCF.numLayers ; i++ )
-    if( XCF.layers[i].pathLength == depth - 1 )
-      break ;
+  for (i = layerIndex + 1; i < (unsigned)XCF.numLayers; i++)
+    if (XCF.layers[i].pathLength == depth - 1)
+      break;
 
-  if( i == (unsigned)XCF.numLayers )
-    FatalBadXCF("No parent for layer %u",layerIndex);
+  if (i == (unsigned)XCF.numLayers)
+    FatalBadXCF("No parent for layer %u", layerIndex);
 
-  printLayerPath(i,pathSeparator) ;
-  printf("%s%s",pathSeparator,XCF.layers[i].name);
+  printLayerPath(i, pathSeparator);
+  printf("%s%s", pathSeparator, XCF.layers[i].name);
 }
 
-int
-main(int argc,char **argv)
-{
-  int i ;
-  int option ;
-  const char *unzipper = NULL ;
-  const char *infile = NULL ;
+int main(int argc, char **argv) {
+  int i;
+  int option;
+  const char *unzipper = NULL;
+  const char *infile = NULL;
   const char *pathSeparator = "|";
 
-  setlocale(LC_ALL,"");
-  progname = argv[0] ;
+  setlocale(LC_ALL, "");
+  progname = argv[0];
   nls_init();
 
-  if( argc <= 1 ) gpl_blurb() ;
+  if (argc <= 1)
+    gpl_blurb();
 
-  while( (option=getopt_long(argc,argv,"-"OPTSTRING,longopts,NULL)) >= 0 )
-    switch(option) {
-      #define OPTION(char,long,desc,man) case char:
-      #include "options.i"
+  while ((option = getopt_long(argc, argv, "-" OPTSTRING, longopts, NULL)) >= 0)
+    switch (option) {
+#define OPTION(char, long, desc, man) case char:
+#include "options.i"
     case 1:
-      if( infile ) {
-        FatalGeneric
-          (20,_("Only one XCF file per command line, please"));
+      if (infile) {
+        FatalGeneric(20, _("Only one XCF file per command line, please"));
       } else {
-        infile = optarg ;
-        break ;
+        infile = optarg;
+        break;
       }
     case '?':
       usage(stderr);
     default:
-      FatalUnexpected("Getopt(_long) unexpectedly returned '%c'",option);
+      FatalUnexpected("Getopt(_long) unexpectedly returned '%c'", option);
     }
-  if( infile == NULL ) {
+  if (infile == NULL) {
     usage(stderr);
   }
 
-  read_or_mmap_xcf(infile,unzipper);
-  getBasicXcfInfo() ;
-  printf(_("Version %d, %dx%d %s, %d layers, compressed %s\n"),
-         XCF.version,XCF.width,XCF.height,
-         _(showGimpImageBaseType(XCF.type)),
-         XCF.numLayers,
-         _(showXcfCompressionType(XCF.compression)));
-  for( i = XCF.numLayers ; i-- ; ) {
+  read_or_mmap_xcf(infile, unzipper);
+  getBasicXcfInfo();
+  printf(_("Version %d, %dx%d %s, %d layers, compressed %s\n"), XCF.version,
+         XCF.width, XCF.height, _(showGimpImageBaseType(XCF.type)),
+         XCF.numLayers, _(showXcfCompressionType(XCF.compression)));
+  for (i = XCF.numLayers; i--;) {
     printf("%c %dx%d%+" PRId64 "%+" PRId64 " %s %s",
-           XCF.layers[i].isVisible ? '+' : '-',
-           XCF.layers[i].dim.width, XCF.layers[i].dim.height,
-           XCF.layers[i].dim.c.l, XCF.layers[i].dim.c.t,
-           _(showGimpImageType(XCF.layers[i].type)),
+           XCF.layers[i].isVisible ? '+' : '-', XCF.layers[i].dim.width,
+           XCF.layers[i].dim.height, XCF.layers[i].dim.c.l,
+           XCF.layers[i].dim.c.t, _(showGimpImageType(XCF.layers[i].type)),
            _(showGimpLayerModeEffects(XCF.layers[i].mode)));
-    if( XCF.layers[i].opacity < 255 )
-      printf("/%02d%%",XCF.layers[i].opacity * 100 / 255);
-    if( XCF.layers[i].hasMask )
+    if (XCF.layers[i].opacity < 255)
+      printf("/%02d%%", XCF.layers[i].opacity * 100 / 255);
+    if (XCF.layers[i].hasMask)
       printf(_("/mask"));
-    if( XCF.layers[i].isGroup )
+    if (XCF.layers[i].isGroup)
       printf(_("/group"));
 
-    printf( " " );
+    printf(" ");
 
-    if ( XCF.version > 2 ) {
-      printLayerPath( i, pathSeparator );
-      printf( "%s", pathSeparator );
+    if (XCF.version > 2) {
+      printLayerPath(i, pathSeparator);
+      printf("%s", pathSeparator);
     }
 
-    printf("%s\n",XCF.layers[i].name);
+    printf("%s\n", XCF.layers[i].name);
   }
-      
-  return 0 ;
+
+  return 0;
 }

@@ -2,7 +2,7 @@
  *
  * This file was written by Henning Makholm <henning@makholm.net>
  * It is hereby in the public domain.
- * 
+ *
  * In jurisdictions that do not recognise grants of copyright to the
  * public domain: I, the author and (presumably, in those jurisdictions)
  * copyright holder, hereby permit anyone to distribute and use this code,
@@ -19,14 +19,14 @@
 #ifndef PALETTE_H
 #define PALETTE_H
 
-#include "xcftools.h"
 #include "pixels.h"
+#include "xcftools.h"
 
 #define MAX_PALETTE 256
-extern rgba palette[MAX_PALETTE] ;
-extern unsigned paletteSize ;
+extern rgba palette[MAX_PALETTE];
+extern unsigned paletteSize;
 
-typedef uint8_t index_t ;
+typedef uint8_t index_t;
 
 void init_palette_hash(void);
 
@@ -42,11 +42,11 @@ int lookup_or_intern(rgba color);
  * already done, so that the row is still a full row of 'rgba' values
  * afterwards.
  */
-int palettify_row(rgba *row,unsigned ncols);
+int palettify_row(rgba *row, unsigned ncols);
 
 /* palettify_rows is like palettify_rows, but works on several
  * rows at a time.
  */
-int palettify_rows(rgba *rows[],unsigned ncols,unsigned nlines);
+int palettify_rows(rgba *rows[], unsigned ncols, unsigned nlines);
 
 #endif /* PALETTE_H */
