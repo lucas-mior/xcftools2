@@ -303,11 +303,11 @@ copyDeflatedPixels(Rgba *dest, unsigned pixels, XcfPtr ptr,
     size_t decoded;
 
     if (ptr >= xcf_length) {
-        FatalBadXCF("Invalid Zlib tile offset at %" PRIXPTR, ptr);
+        FatalBadXCF("Invalid Zlib tile offset at %llX", (uint64)ptr);
     }
     if (pixels == 0 || pixels > TILE_WIDTH * TILE_HEIGHT || params->bpp < 1
         || params->bpp > 4) {
-        FatalBadXCF("Invalid Zlib tile size at %" PRIXPTR, ptr);
+        FatalBadXCF("Invalid Zlib tile size at %llX", (uint64)ptr);
     }
 
     expected = (size_t)pixels * params->bpp;
@@ -338,12 +338,12 @@ copyDeflatedPixels(Rgba *dest, unsigned pixels, XcfPtr ptr,
         }
         if (zs.avail_out == 0) {
             inflateEnd(&zs);
-            FatalBadXCF("Zlib pixel data exceeds %zu bytes at %" PRIXPTR,
-                        expected, ptr);
+            FatalBadXCF("Zlib pixel data exceeds %lld bytes at %llX",
+                        (int64)expected, (uint64)ptr);
         }
         if (zret != Z_OK) {
             inflateEnd(&zs);
-            FatalBadXCF("Invalid Zlib pixel data at %" PRIXPTR ": %s", ptr,
+            FatalBadXCF("Invalid Zlib pixel data at %llX: %s", (uint64)ptr,
                         zError(zret));
         }
     }
@@ -351,9 +351,9 @@ copyDeflatedPixels(Rgba *dest, unsigned pixels, XcfPtr ptr,
     decoded = zs.total_out;
     inflateEnd(&zs);
     if (decoded != expected) {
-        FatalBadXCF("Wrong Zlib pixel data size at %" PRIXPTR
-                    " (got %zu bytes, expected %zu)",
-                    ptr, decoded, expected);
+        FatalBadXCF("Wrong Zlib pixel data size at %llX"
+                    " (got %lld bytes, expected %lld)",
+                    (uint64)ptr, (int64)decoded, (int64)expected);
     }
     copyDecodedPixels(dest, pixels, buf, params);
 }
@@ -396,9 +396,8 @@ copyRLEpixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
                 count += xcf_file[ptr++];
             }
             if (count == 0 || count > npixels - j) {
-                FatalBadXCF("Invalid RLE run at %" PRIXPTR
-                            " (plane %u, %u left)",
-                            ptr, i, npixels - j);
+                FatalBadXCF("Invalid RLE run at %llX (plane %u, %u left)",
+                            (uint64)ptr, i, npixels - j);
             }
             if (countspec >= 0) {
                 Rgba data;

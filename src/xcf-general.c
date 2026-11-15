@@ -34,11 +34,11 @@ int use_utf8 = 0;
 XcfPtr
 xcf_offset(XcfPtr addr, int spaceafter) {
     XcfPtr apparent;
-    xcfCheckspace(addr, xcfPsz, "(xcf_offset)");
+    xcfCheckspace(addr, xcfPsz, "(xcfOffset)");
     apparent = xcfP(addr);
     xcfCheckspace(apparent, spaceafter,
-                  "Too large offset (%" PRIXPTR ") at position %" PRIXPTR,
-                  apparent, addr);
+                  "Too large offset (%llX) at position %llX",
+                  (uint64)apparent, (uint64)addr);
     return apparent;
 }
 

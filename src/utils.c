@@ -85,7 +85,7 @@ xcfCheckspace(XcfPtr addr, int32 spaceafter, char *format, ...) {
 
         va_start(args, format);
         fmt_fprintf(stderr, "%s: %s\n ", progname, message);
-        fmt_fprintf(stderr, "(0x%" PRIXPTR " bytes): ", (uintptr_t)xcf_length);
+        fmt_fprintf(stderr, "(0x%llX bytes): ", (uint64)xcf_length);
         v_fatal_generic(125, format, args, saved_errno);
     }
     return;
