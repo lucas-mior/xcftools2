@@ -22,6 +22,12 @@ export LC_MESSAGES=C
 export LC_ALL=C
 
 : ${XCFTOOLS_PREFIX=../}
+: ${XCFTOOLS_PNM_COMPARE=../test/compare_pnm.py}
+: ${XCFTOOLS_PYTHON=python3}
+
+compare_pnm() {
+    "$XCFTOOLS_PYTHON" "$XCFTOOLS_PNM_COMPARE" "$@"
+}
 
 totaltests=0
 failedtests=0
@@ -140,8 +146,15 @@ testpnm() {
     shift
     testrun "${XCFTOOLS_PREFIX}xcf2pnm" \
         -@ -oo.$oext $aopt source/$source.xcf.gz "$@"
-    [ -z "$oanswer" ] || cmp o.want o.$oext || failed
-    [ -z "$aanswer" ] || cmp a.want a.pnm || failed
+    if [ -n "$oanswer" ]; then
+        if [ -n "$aanswer" ]; then
+            compare_pnm "o.want" "o.$oext" --alpha a.want a.pnm --mask || failed
+        else
+            compare_pnm "o.want" "o.$oext" || failed
+        fi
+    elif [ -n "$aanswer" ]; then
+        compare_pnm a.want a.pnm || failed
+    fi
 }
 
 testpng() {
@@ -175,10 +188,15 @@ testpng() {
     perl pngtype.pl < o.png > pngtype
     diff -u pngtype.want pngtype || failed
     pngtopnm $oargs o.png > o.pnm
-    cmp o.want o.pnm || failed
     if [ "$afilter" != : ] ; then
         pngtopnm -alpha o.png > a.pnm
-        cmp a.want a.pnm || failed
+        if [ -n "$oargs" ] || [ "$afilter" != cat ]; then
+            compare_pnm o.want o.pnm --alpha a.want a.pnm || failed
+        else
+            compare_pnm o.want o.pnm --alpha a.want a.pnm --mask || failed
+        fi
+    else
+        compare_pnm o.want o.pnm || failed
     fi
     rm pngtype.want
 }

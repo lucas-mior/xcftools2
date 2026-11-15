@@ -26,3 +26,5 @@ po/*.mo
 po/stamp
 *.tar.gz
 *.zip
+bin/
+.cache/

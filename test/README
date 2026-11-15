@@ -18,19 +18,25 @@ The full legacy image-comparison suite requires Perl, Bash, and Netpbm:
 pngtopnm, pnmdepth and pgmtoppm.
 
 The expected outputs are stored as PNG files, which compress better
-than just gzipped PxM, but the output from xcf2png is not compared
-byte-to-byte with the stored files, because different libpng and zlib
-versions may take different, but legitimate, decisions about IDAT
-chunk division and compression. Instead pixel comparisions are
-done with cmp(1) on PxM representations, which have less possibility
-for variations.
+than just gzipped PxM. The test does not compare compressed PNG data
+byte-for-byte, because different libpng and zlib versions can legitimately
+produce different encodings. PNG color type, bit depth, palette and other
+metadata are still checked by pngtype.pl.
 
-The test of xcftopnm assumes that the layout of the ascii header
-in the output from xcftopnm matches byte-for-byte what netpbm produces.
-There is an undocumented -@ switch that does this, but if you have a
-wildly different version of netpbm you may need to fiddle with the
-implementation of -@ and/or insert filters in the test driver
-routines.
+The image-content comparisons use compare_pnm.py (Python standard library),
+which decodes plain and binary PBM/PGM/PPM files and compares pixel values,
+independently of header formatting, image encoding, or channel count. Thus
+P4/P5/P6 representations of the same black-and-white pixels are equivalent.
+The alpha channel is always compared separately and exactly. For a color
+image with an alpha comparison, color differences are ignored only at pixels
+whose alpha is fully zero; partially transparent and opaque pixels remain
+strictly checked. When a test explicitly composites onto a background, its
+resulting color pixels are all compared, including the background.
+
+The comparator is also tested when Netpbm is unavailable. To run its unit
+tests alone, use python3 test/test_compare_pnm.py from the source root.
+The complete legacy image tests still require Netpbm (pngtopnm, pnmdepth,
+and pgmtoppm), plus Perl and Bash.
 
 
 The test asssumes that xcftools has been compiled with an
