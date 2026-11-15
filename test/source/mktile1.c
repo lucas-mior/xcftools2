@@ -18,9 +18,9 @@ makepixel(int x,int y,int *r,int *g,int *b,int *a) {
 
   if (rad < 0.9) {
     *a = 255 ;
-  } else if( rad < 1 ) {
+  } else if (rad < 1) {
     *a = 190 ;
-  } else if( rad < 1.2 ) {
+  } else if (rad < 1.2) {
     *a = 73 ;
   } else {
     *a = 0 ;
