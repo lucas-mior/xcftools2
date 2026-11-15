@@ -26,35 +26,35 @@
 #define FORCE_ALPHA_CHANNEL (NEWALPHA(0, 2))
 #define CHECKERED_BACKGROUND (NEWALPHA(0, 200))
 struct FlattenSpec {
-  struct tileDimensions dim;
-  rgba default_pixel;
-  int numLayers;
-  struct xcfLayer *layers;
+    struct tileDimensions dim;
+    rgba default_pixel;
+    int numLayers;
+    struct xcfLayer *layers;
 
-  const char *transmap_filename;
-  const char *output_filename;
-  enum out_color_mode {
-    COLOR_BY_FILENAME,
-    COLOR_BY_CONTENTS,
-    COLOR_INDEXED,
-    COLOR_RGB,
-    COLOR_GRAY,
-    COLOR_MONO
-  } out_color_mode;
-  enum {
-    ALLOW_PARTIAL_TRANSPARENCY,
-    DISSOLVE_PARTIAL_TRANSPARENCY,
-    FORBID_PARTIAL_TRANSPARENCY,
-    PARTIAL_TRANSPARENCY_IMPOSSIBLE
-  } partial_transparency_mode;
-  enum {
-    USE_CANVAS = 0,
-    MANUAL_OFFSET = 1,
-    MANUAL_CROP = 2,
-    AUTOCROP = 4
-  } window_mode;
-  int process_in_memory;
-  int gimpish_indexed;
+    const char *transmap_filename;
+    const char *output_filename;
+    enum out_color_mode {
+        COLOR_BY_FILENAME,
+        COLOR_BY_CONTENTS,
+        COLOR_INDEXED,
+        COLOR_RGB,
+        COLOR_GRAY,
+        COLOR_MONO
+    } out_color_mode;
+    enum {
+        ALLOW_PARTIAL_TRANSPARENCY,
+        DISSOLVE_PARTIAL_TRANSPARENCY,
+        FORBID_PARTIAL_TRANSPARENCY,
+        PARTIAL_TRANSPARENCY_IMPOSSIBLE
+    } partial_transparency_mode;
+    enum {
+        USE_CANVAS = 0,
+        MANUAL_OFFSET = 1,
+        MANUAL_CROP = 2,
+        AUTOCROP = 4
+    } window_mode;
+    int process_in_memory;
+    int gimpish_indexed;
 };
 
 /* From flatspec.c */

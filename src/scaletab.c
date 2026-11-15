@@ -22,20 +22,23 @@
 uint8_t scaletable[256][256];
 int ok_scaletable = 0;
 
-void mk_scaletable(void) {
-  unsigned p, q, r;
-  if (ok_scaletable)
-    return;
-  for (p = 0; p < 128; p++)
-    for (q = 0; q <= p; q++) {
-      r = (p * q + 127) / 255;
-      scaletable[p][q] = scaletable[q][p] = r;
-      scaletable[255 - p][q] = scaletable[q][255 - p] = q - r;
-      scaletable[p][255 - q] = scaletable[255 - q][p] = p - r;
-      scaletable[255 - p][255 - q] = scaletable[255 - q][255 - p] =
-          (255 - q) - (p - r);
+void
+mk_scaletable(void) {
+    unsigned p, q, r;
+    if (ok_scaletable) {
+        return;
     }
-  ok_scaletable = 1;
+    for (p = 0; p < 128; p++) {
+        for (q = 0; q <= p; q++) {
+            r = (p * q + 127) / 255;
+            scaletable[p][q] = scaletable[q][p] = r;
+            scaletable[255 - p][q] = scaletable[q][255 - p] = q - r;
+            scaletable[p][255 - q] = scaletable[255 - q][p] = p - r;
+            scaletable[255 - p][255 - q] = scaletable[255 - q][255 - p]
+                = (255 - q) - (p - r);
+        }
+    }
+    ok_scaletable = 1;
 }
 
 #endif

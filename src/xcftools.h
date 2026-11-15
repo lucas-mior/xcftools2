@@ -64,8 +64,9 @@ typedef uintptr_t xcfptr_t;
 #elif WORDS_BIGENDIAN
 #define ntohl(x) (x)
 #else
-static inline uint32_t ntohl(uint32_t a) {
-  return (a << 24) + ((a & 0xFF00) << 8) + ((a >> 8) & 0xFF00) + (a >> 24);
+static inline uint32_t
+ntohl(uint32_t a) {
+    return (a << 24) + ((a & 0xFF00) << 8) + ((a >> 8) & 0xFF00) + (a >> 24);
 }
 #endif
 
@@ -145,7 +146,7 @@ FILE *openout(const char *);
 void closeout(FILE *, const char *);
 
 struct rect {
-  int64_t t, b, l, r;
+    int64_t t, b, l, r;
 };
 
 #define isSubrect(A, B)                                                        \
@@ -181,44 +182,44 @@ const char *xcfString(xcfptr_t ptr, xcfptr_t *after);
 #define TILE_NUM(x) ((x) >> TILE_SHIFT)
 
 struct tileDimensions {
-  struct rect c;
-  unsigned width, height;
-  unsigned tilesx, tilesy;
-  unsigned ntiles;
+    struct rect c;
+    unsigned width, height;
+    unsigned tilesx, tilesy;
+    unsigned ntiles;
 };
 /* computeDimensions assumes that width, height, c.l, and c.t are set */
 void computeDimensions(struct tileDimensions *);
 
 struct xcfTiles {
-  const struct _convertParams *params;
-  xcfptr_t *tileptrs;
-  xcfptr_t hierarchy;
+    const struct _convertParams *params;
+    xcfptr_t *tileptrs;
+    xcfptr_t hierarchy;
 };
 
 struct xcfLayer {
-  struct tileDimensions dim;
-  const char *name;
-  GimpLayerModeEffects mode;
-  GimpImageType type;
-  unsigned int opacity;
-  int isVisible, hasMask;
-  xcfptr_t propptr;
-  struct xcfTiles pixels;
-  struct xcfTiles mask;
-  int isGroup;
-  unsigned pathLength;
-  unsigned *path;
+    struct tileDimensions dim;
+    const char *name;
+    GimpLayerModeEffects mode;
+    GimpImageType type;
+    unsigned int opacity;
+    int isVisible, hasMask;
+    xcfptr_t propptr;
+    struct xcfTiles pixels;
+    struct xcfTiles mask;
+    int isGroup;
+    unsigned pathLength;
+    unsigned *path;
 };
 
 extern struct xcfImage {
-  int version;
-  unsigned width, height;
-  GimpImageBaseType type;
-  GimpPrecision pformat;
-  XcfCompressionType compression;
-  int numLayers;
-  struct xcfLayer *layers;
-  xcfptr_t colormapptr;
+    int version;
+    unsigned width, height;
+    GimpImageBaseType type;
+    GimpPrecision pformat;
+    XcfCompressionType compression;
+    int numLayers;
+    struct xcfLayer *layers;
+    xcfptr_t colormapptr;
 } XCF;
 
 void getBasicXcfInfo(void);

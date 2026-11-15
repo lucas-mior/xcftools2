@@ -95,10 +95,10 @@ typedef int refcount_t;
 #define TILESUMMARY_ALLFULL 2
 #define TILESUMMARY_CRISP 1 /* everyting either null or full */
 struct Tile {
-  refcount_t refcount;
-  summary_t summary; /* a combination of TIMESUMMARY_FOO constatns */
-  unsigned count;
-  rgba pixels[TILE_WIDTH * TILE_HEIGHT];
+    refcount_t refcount;
+    summary_t summary; /* a combination of TIMESUMMARY_FOO constatns */
+    unsigned count;
+    rgba pixels[TILE_WIDTH * TILE_HEIGHT];
 };
 /* Actually, the Tile structures that get allocated many not have
  * room for that many pixels. We subtract the space for those we don't
