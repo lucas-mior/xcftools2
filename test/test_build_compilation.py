@@ -21,7 +21,8 @@ class CompilationTests(unittest.TestCase):
         self.project = Path(self.temporary.name) / "project with spaces"
         self.project.mkdir()
         for file in ROOT.iterdir():
-            if file.name.endswith((".c", ".h", ".pl", ".i", ".in")):
+            if (file.name.endswith((".c", ".h", ".pl", ".i", ".in",
+                                    ".10")) or file.name == "exit.1i"):
                 shutil.copy2(file, self.project / file.name)
         shutil.copy2(ROOT / "build.sh", self.project / "build.sh")
         for directory in ("cbase", "gimp"):

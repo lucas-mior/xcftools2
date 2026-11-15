@@ -13,7 +13,7 @@
 .\"
 .\" If you use or distribute this code, I would appreciate receiving
 .\" credit for writing it, in whichever way you find proper and customary.
-.TH xcf2pnm 1 2006-02-12 "Xcftools" ""
+.TH xcfview 1 2006-02-12 "Xcftools" ""
 .SH NAME
 xcfview \- display GIMP xcf files
 .ds p xcfview

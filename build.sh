@@ -26,6 +26,8 @@ Usage: ./build.sh [mode]
 Modes:
   config         Generate config.h without Autoconf or Make
   generate       Generate C sources and option-parser fragments
+  docs           Generate English manual pages
+  translations   Generate English and Danish manual pages and Danish catalog
   build          Optimized build
   debug          Debug build, default
   debug-fast     Optimized debug build
@@ -39,6 +41,8 @@ Configuration environment:
   CC, CPPFLAGS, CFLAGS, LDFLAGS  Compiler and flags
   PRECOMPUTED_SCALETABLE=0|1    Enable precomputed scale tables (default: 0)
   ENABLE_NLS=0|1                Enable gettext support (default: 0)
+  GENERATE_TRANSLATIONS=0|1     Generate Danish translations (default: ENABLE_NLS)
+  MSGFMT                         gettext catalog compiler (default: msgfmt)
   ICONV_LIBS, GETTEXT_LIBS      Optional libraries for feature probes
   CPP, PERL, PKG_CONFIG         Generation tools and dependency discovery
   LIBS                          Additional link libraries
@@ -51,7 +55,7 @@ case "$mode" in
     usage
     exit 0
     ;;
-config|generate|build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
+config|generate|docs|translations|build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
     ;;
 *)
     usage >&2
@@ -67,7 +71,7 @@ fi
 common_build_print_invocation "$(basename "$0")"
 
 case "$mode" in
-config|generate|build|debug|debug-fast|fast_feedback)
+config|generate|docs|translations|build|debug|debug-fast|fast_feedback)
     ;;
 test|install|uninstall|clean)
     echo "Mode '$mode' is not implemented yet." >&2
@@ -78,6 +82,10 @@ esac
 
 PRECOMPUTED_SCALETABLE=${PRECOMPUTED_SCALETABLE:-0}
 ENABLE_NLS=${ENABLE_NLS:-0}
+GENERATE_TRANSLATIONS=${GENERATE_TRANSLATIONS:-$ENABLE_NLS}
+if [ "$mode" = translations ]; then
+    GENERATE_TRANSLATIONS=1
+fi
 
 case "$PRECOMPUTED_SCALETABLE" in
 0|1) ;;
@@ -86,6 +94,10 @@ esac
 case "$ENABLE_NLS" in
 0|1) ;;
 *) echo 'ENABLE_NLS must be 0 or 1' >&2; exit 2 ;;
+esac
+case "$GENERATE_TRANSLATIONS" in
+0|1) ;;
+*) echo 'GENERATE_TRANSLATIONS must be 0 or 1' >&2; exit 2 ;;
 esac
 
 CC=$(common_get_compiler "$mode")
@@ -98,6 +110,7 @@ LIBS=${LIBS:-}
 PKG_CONFIG=${PKG_CONFIG:-pkg-config}
 CPP=${CPP:-"$CC -E -x c"}
 PERL=${PERL:-perl}
+MSGFMT=${MSGFMT:-msgfmt}
 PREFIX=${PREFIX:-/usr/local}
 LOCALEDIR=${LOCALEDIR:-"$PREFIX/share/locale"}
 
@@ -106,6 +119,7 @@ probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-config.XXXXXXXX")
 config_tmp=$(mktemp "./config.h.tmp.XXXXXXXX")
 build_tmp=
 generate_tmp=
+manual_tmp=
 cleanup() {
     rm -rf -- "$probe_dir"
     rm -f -- "$config_tmp"
@@ -114,6 +128,9 @@ cleanup() {
     fi
     if [ -n "$generate_tmp" ]; then
         rm -rf -- "$generate_tmp"
+    fi
+    if [ -n "$manual_tmp" ]; then
+        rm -rf -- "$manual_tmp"
     fi
 }
 trap cleanup EXIT
@@ -346,6 +363,76 @@ EOF_NLS
     done
 }
 
+install_generated_manual() {
+    source_file=$1
+    destination_file=$2
+    if [ -f "$destination_file" ] \
+        && cmp -s "$source_file" "$destination_file"; then
+        return
+    fi
+    mv -f -- "$source_file" "$destination_file"
+    echo "Generated $destination_file"
+}
+
+generate_manuals() {
+    # The original generator expands .so directives using relative paths.
+    # Stage everything in one directory so failed generation does not replace
+    # previously working manuals or translated catalogs.
+    manual_tmp=$(mktemp -d './.xcftools2-docs.XXXXXXXX')
+    mkdir -p "$manual_tmp/manpo" "$manual_tmp/po"
+    for input in config.h exit.1i \
+        xcfinfo.10 xcf2pnm.10 xcf2png.10 xcfview.10 \
+        xcfinfo.1i xcf2pnm.1i xcf2pnm.1il \
+        xcf2png.1i xcf2png.1il xcfview.1i; do
+        ln -s "$project_dir/$input" "$manual_tmp/$input"
+    done
+
+    (
+        cd "$manual_tmp" || exit 1
+        for command in xcfinfo xcf2pnm xcf2png xcfview; do
+            "$PERL" "$project_dir/mancombine.pl" "$command.10" \
+                > "$command.1"
+            if ! grep -q '^\.TH ' "$command.1" \
+                || grep -q '^\.so ' "$command.1"; then
+                echo "Invalid generated manual: $command.1" >&2
+                exit 1
+            fi
+        done
+    )
+
+    if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
+        if ! command -v "$MSGFMT" > /dev/null 2>&1; then
+            echo "Danish translations require msgfmt: $MSGFMT" >&2
+            exit 1
+        fi
+        "$MSGFMT" -c -o "$manual_tmp/po/da.mo" "$project_dir/po/da.po"
+        if [ ! -s "$manual_tmp/po/da.mo" ]; then
+            echo 'msgfmt did not produce po/da.mo' >&2
+            exit 1
+        fi
+        for command in xcfinfo xcf2pnm xcf2png xcfview; do
+            "$PERL" "$project_dir/manpo/mantranslate.pl" \
+                "$project_dir/manpo/da.po" "$manual_tmp/$command.1" \
+                > "$manual_tmp/manpo/$command.da.1"
+            if ! grep -q '^\.TH ' "$manual_tmp/manpo/$command.da.1"; then
+                echo "Invalid Danish manual: $command.da.1" >&2
+                exit 1
+            fi
+        done
+    fi
+
+    for command in xcfinfo xcf2pnm xcf2png xcfview; do
+        install_generated_manual "$manual_tmp/$command.1" "$command.1"
+    done
+    if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
+        install_generated_manual "$manual_tmp/po/da.mo" 'po/da.mo'
+        for command in xcfinfo xcf2pnm xcf2png xcfview; do
+            install_generated_manual "$manual_tmp/manpo/$command.da.1" \
+                "manpo/$command.da.1"
+        done
+    fi
+}
+
 build_program() {
     program=$1
     program_libs=$2
@@ -423,8 +510,13 @@ case "$mode" in
 generate)
     generate_sources
     ;;
+docs|translations)
+    generate_sources
+    generate_manuals
+    ;;
 build|debug|debug-fast|fast_feedback)
     generate_sources
+    generate_manuals
     build_binaries
     ;;
 esac
