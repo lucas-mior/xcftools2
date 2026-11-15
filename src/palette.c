@@ -1,5 +1,16 @@
 /* Public domain: see PUBLIC_DOMAIN_NOTICES.md (Henning Makholm). */
 
+#if !defined(PALETTE_C)
+#define PALETTE_C
+
+#if !defined(TESTING_palette)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_palette 1
+  #else
+  #define TESTING_palette 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "palette.h"
@@ -81,3 +92,15 @@ palettify_rows(Rgba *rows[], int64 ncols, int64 nlines) {
     }
     return 1;
 }
+
+#if TESTING_palette
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_palette */
+
+#endif /* PALETTE_C */

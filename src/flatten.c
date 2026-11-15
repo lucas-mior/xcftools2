@@ -16,6 +16,17 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(FLATTEN_C)
+#define FLATTEN_C
+
+#if !defined(TESTING_flatten)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_flatten 1
+  #else
+  #define TESTING_flatten 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "flatten.h"
@@ -744,3 +755,15 @@ shipoutWithCallback(FlattenSpec *spec, Rgba **pixels, LineCallback callback) {
     }
     xcffree(pixels);
 }
+
+#if TESTING_flatten
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_flatten */
+
+#endif /* FLATTEN_C */

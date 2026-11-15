@@ -16,6 +16,17 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(IO_UNIX_C)
+#define IO_UNIX_C
+
+#if !defined(TESTING_io_unix)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_io_unix 1
+  #else
+  #define TESTING_io_unix 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 
@@ -180,3 +191,15 @@ read_or_mmap_xcf(char *filename, char *unzipper) {
         xcfstream = NULL;
     }
 }
+
+#if TESTING_io_unix
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_io_unix */
+
+#endif /* IO_UNIX_C */

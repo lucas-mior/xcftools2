@@ -1,5 +1,16 @@
 /* Public domain: see PUBLIC_DOMAIN_NOTICES.md (Henning Makholm). */
 
+#if !defined(SCALETAB_C)
+#define SCALETAB_C
+
+#if !defined(TESTING_scaletab)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_scaletab 1
+  #else
+  #define TESTING_scaletab 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "pixels.h"
@@ -31,3 +42,15 @@ mk_scaletable(void) {
 }
 
 #endif
+
+#if TESTING_scaletab
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_scaletab */
+
+#endif /* SCALETAB_C */

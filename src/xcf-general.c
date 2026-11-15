@@ -16,6 +16,17 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(XCF_GENERAL_C)
+#define XCF_GENERAL_C
+
+#if !defined(TESTING_xcf_general)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_xcf_general 1
+  #else
+  #define TESTING_xcf_general 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #if defined(HAVE_ICONV)
@@ -409,3 +420,15 @@ getBasicXcfInfo(void) {
     }
     return;
 }
+
+#if TESTING_xcf_general
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_xcf_general */
+
+#endif /* XCF_GENERAL_C */

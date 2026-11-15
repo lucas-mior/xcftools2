@@ -1,5 +1,16 @@
 /* Public domain: see PUBLIC_DOMAIN_NOTICES.md (Henning Makholm). */
 
+#if !defined(FLATSPEC_C)
+#define FLATSPEC_C
+
+#if !defined(TESTING_flatspec)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_flatspec 1
+  #else
+  #define TESTING_flatspec 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "flatten.h"
@@ -419,3 +430,15 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
         spec->partial_transparency_mode = PARTIAL_TRANSPARENCY_IMPOSSIBLE;
     }
 }
+
+#if TESTING_flatspec
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_flatspec */
+
+#endif /* FLATSPEC_C */

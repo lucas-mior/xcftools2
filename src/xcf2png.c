@@ -16,6 +16,9 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(XCF2PNG_C)
+#define XCF2PNG_C
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "flatten.h"
@@ -465,3 +468,5 @@ main(int argc, char **argv) {
     }
     return 0;
 }
+
+#endif /* XCF2PNG_C */

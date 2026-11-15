@@ -353,6 +353,17 @@ generate_sources() {
         locale_literal=$(printf '%s' "$LOCALEDIR" | "$PERL" -0777 -ne \
             's/([\\"])/\\$1/g; s/\n/\\n/g; s/\r/\\r/g; print')
         cat > nlsini.c <<EOF_NLS
+#if !defined(NLSINI_C)
+#define NLSINI_C
+
+#if !defined(TESTING_nlsini)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_nlsini 1
+  #else
+  #define TESTING_nlsini 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #if !defined(nls_init)
@@ -362,6 +373,18 @@ void nls_init(void) {
     return;
 }
 #endif
+
+#if TESTING_nlsini
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_nlsini */
+
+#endif /* NLSINI_C */
 EOF_NLS
     )
 
@@ -472,6 +495,11 @@ build_program() {
     $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS \
         -I "$project_dir/cbase" -I "$project_dir/src" -I "$project_dir" \
         -DCBASE_HOST_WARNINGS=1 -DTESTING_cbase=0 \
+        -DTESTING_enums=0 -DTESTING_table=0 -DTESTING_nlsini=0 \
+        -DTESTING_flatspec=0 -DTESTING_flatten=0 \
+        -DTESTING_io_unix=0 -DTESTING_palette=0 \
+        -DTESTING_pixels=0 -DTESTING_scaletab=0 \
+        -DTESTING_utils=0 -DTESTING_xcf_general=0 \
         "$project_dir/cbase/cbase.c" "$@" \
         -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
         $GETTEXT_LIBS $LIBS -lm

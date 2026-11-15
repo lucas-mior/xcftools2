@@ -16,6 +16,17 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(PIXELS_C)
+#define PIXELS_C
+
+#if !defined(TESTING_pixels)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_pixels 1
+  #else
+  #define TESTING_pixels 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "pixels.h"
@@ -571,3 +582,15 @@ getLayerTile(XcfLayer *layer, Rect *where) {
     }
     return data;
 }
+
+#if TESTING_pixels
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_pixels */
+
+#endif /* PIXELS_C */

@@ -16,6 +16,17 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(UTILS_C)
+#define UTILS_C
+
+#if !defined(TESTING_utils)
+  #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
+  #define TESTING_utils 1
+  #else
+  #define TESTING_utils 0
+  #endif
+#endif
+
 #include "cbase.h"
 #include "xcftools.h"
 
@@ -178,3 +189,15 @@ closeout(FILE *f, char *name) {
     }
     FatalUnexpected(_("!Error writing file %s"), name);
 }
+
+#if TESTING_utils
+#define CBASE_IMPLEMENT 1
+#include "cbase.h"
+
+int main(void) {
+    ASSERT_GE(SIZEOF(XcfPtr), 4);
+    exit(EXIT_SUCCESS);
+}
+#endif /* TESTING_utils */
+
+#endif /* UTILS_C */

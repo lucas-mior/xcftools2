@@ -16,6 +16,9 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(XCF2PNM_C)
+#define XCF2PNM_C
+
 #include "cbase.h"
 #include "xcftools.h"
 #include "flatten.h"
@@ -311,3 +314,5 @@ main(int argc, char **argv) {
     closeout(transfile, flatspec.transmap_filename);
     return 0;
 }
+
+#endif /* XCF2PNM_C */

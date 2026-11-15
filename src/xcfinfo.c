@@ -16,6 +16,9 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#if !defined(XCFINFO_C)
+#define XCFINFO_C
+
 #include "cbase.h"
 #include "xcftools.h"
 #if HAVE_GETOPT_H
@@ -142,3 +145,5 @@ main(int argc, char **argv) {
 
     return 0;
 }
+
+#endif /* XCFINFO_C */
