@@ -46,7 +46,7 @@ xcf_next_prop(XcfPtr *master, XcfPtr *body) {
     uint32 length;
     uint32 minlength;
     int64 total;
-    PropType type;
+    enum PropType type;
 
     xcfCheckspace(ptr, 8, "(property header)");
     type = xcfL(ptr);
@@ -261,7 +261,7 @@ getBasicXcfInfo(void) {
     XcfPtr ptr;
     XcfPtr data;
     XcfPtr layerfile;
-    PropType type;
+    enum PropType type;
     int32 i;
 
     xcfCheckspace(0, 14 + 7*4, "(very short)");

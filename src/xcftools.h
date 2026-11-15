@@ -172,8 +172,8 @@ typedef struct XcfTiles {
 typedef struct XcfLayer {
     TileDimensions dim;
     const char *name;
-    GimpLayerModeEffects mode;
-    GimpImageType type;
+    enum GimpLayerModeEffects mode;
+    enum GimpImageType type;
     uint32 opacity;
     int isVisible;
     int hasMask;
@@ -189,9 +189,9 @@ typedef struct XcfImage {
     int version;
     uint32 width;
     uint32 height;
-    GimpImageBaseType type;
-    GimpPrecision pformat;
-    XcfCompressionType compression;
+    enum GimpImageBaseType type;
+    enum GimpPrecision pformat;
+    enum XcfCompressionType compression;
     int numLayers;
     XcfLayer *layers;
     XcfPtr colormapptr;

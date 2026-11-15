@@ -26,7 +26,7 @@ add_layer_request(FlattenSpec *spec, char *layer) {
     spec->layers = realloc2(spec->layers, spec->numLayers,
                             spec->numLayers + 1, SIZEOF(*spec->layers));
     spec->layers[spec->numLayers].name = layer;
-    spec->layers[spec->numLayers].mode = (GimpLayerModeEffects)-1;
+    spec->layers[spec->numLayers].mode = (enum GimpLayerModeEffects)-1;
     spec->layers[spec->numLayers].opacity = 9999;
     spec->layers[spec->numLayers].hasMask = -1;
     spec->numLayers += 1;
@@ -105,7 +105,7 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
         spec->numLayers = XCF.numLayers;
     } else {
         for (i = 0; i < spec->numLayers; i += 1) {
-            GimpLayerModeEffects mode;
+            enum GimpLayerModeEffects mode;
             int opacity;
             int hasMask;
             int j;
@@ -120,7 +120,7 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
                     break;
                 }
             }
-            mode = spec->layers[i].mode == (GimpLayerModeEffects)-1
+            mode = spec->layers[i].mode == (enum GimpLayerModeEffects)-1
                        ? XCF.layers[j].mode
                        : spec->layers[i].mode;
             opacity = spec->layers[i].opacity == 9999 ? XCF.layers[j].opacity

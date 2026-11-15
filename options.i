@@ -350,7 +350,7 @@ OPTION(300,--mode,(mode) set layer mode,
         .BR Multiply ).
         ));
 {
-  GimpLayerModeEffects m ;
+  enum GimpLayerModeEffects m ;
   #ifdef ENABLE_NLS
   for( m = 0; m < GimpLayerModeEffects_LAST; m++ )
     if( strcmp(optarg,_(showGimpLayerModeEffects(m))) == 0 )

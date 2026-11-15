@@ -327,8 +327,8 @@ generate_sources() {
         "$PERL" mkenumsc.pl enums.h > enums.c
         for enum in GimpImageBaseType GimpImageType GimpLayerModeEffects \
             PropType XcfCompressionType GimpPrecision; do
-            if ! grep -Fq "const char *show$enum($enum);" enums.h \
-                || ! grep -Fq "show$enum($enum x)" enums.c; then
+            if ! grep -Fq "char *show$enum(enum $enum);" enums.h \
+                || ! grep -Fq "show$enum(enum $enum x)" enums.c; then
                 echo "Missing generated enum $enum" >&2
                 exit 1
             fi
@@ -353,12 +353,13 @@ generate_sources() {
         locale_literal=$(printf '%s' "$LOCALEDIR" | "$PERL" -0777 -ne \
             's/([\\"])/\\$1/g; s/\n/\\n/g; s/\r/\\r/g; print')
         cat > nlsini.c <<EOF_NLS
+#include "cbase.h"
 #include "xcftools.h"
 #if !defined(nls_init)
-void nls_init(void)
-{
+void nls_init(void) {
     bindtextdomain(PACKAGE_TARNAME, "$locale_literal");
     textdomain(PACKAGE_TARNAME);
+    return;
 }
 #endif
 EOF_NLS

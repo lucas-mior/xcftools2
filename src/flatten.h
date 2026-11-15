@@ -65,7 +65,7 @@ void init_flatspec(FlattenSpec *);
 void add_layer_request(FlattenSpec *, char *name);
 XcfLayer *last_layer_spec(FlattenSpec *, char *option);
 
-typedef enum out_color_mode (*ColorGuesser)(FlattenSpec *, Rgba **);
+typedef int32 (*ColorGuesser)(FlattenSpec *, Rgba **);
 
 /* Call this after processing options, and after opening the XCF file */
 void complete_flatspec(FlattenSpec *, ColorGuesser);
