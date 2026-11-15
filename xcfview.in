@@ -18,6 +18,7 @@
 use strict ;
 use warnings ;
 use File::Temp qw(tempfile);
+use FindBin qw($Bin);
 
 my $debug=0;
 my $quotedsemi = "\001" ;
@@ -128,6 +129,11 @@ unless( @converter ) {
     print STDERR "$0: No appropriate way to display PPM or PNG images in mailcap\n" ;
     exit 1 ;
 }
+
+# Prefer a converter installed beside xcfview, including local bin/ builds.
+# When no sibling exists, preserve the normal PATH-based lookup.
+my $local_converter = "$Bin/$converter[0]";
+$converter[0] = $local_converter if -x $local_converter;
 
 # Values substituted into a mailcap command are supplied as shell positional
 # parameters, never inserted into the shell source. Mailcap commands themselves

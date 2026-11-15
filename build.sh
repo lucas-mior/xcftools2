@@ -25,11 +25,11 @@ Usage: ./build.sh [mode]
 
 Modes:
   config         Generate config.h without Autoconf or Make
-  generate       Generate C sources and option-parser fragments (step 2)
-  build          Optimized build (implemented in step 3)
-  debug          Debug build, default (implemented in step 3)
-  debug-fast     Optimized debug build (implemented in step 3)
-  fast_feedback  Fast compilation (implemented in step 3)
+  generate       Generate C sources and option-parser fragments
+  build          Optimized build
+  debug          Debug build, default
+  debug-fast     Optimized debug build
+  fast_feedback  Fast compilation
   test           Run tests (implemented in step 5)
   install        Install tools (implemented in step 6)
   uninstall      Uninstall tools (implemented in step 6)
@@ -40,7 +40,8 @@ Configuration environment:
   PRECOMPUTED_SCALETABLE=0|1    Enable precomputed scale tables (default: 0)
   ENABLE_NLS=0|1                Enable gettext support (default: 0)
   ICONV_LIBS, GETTEXT_LIBS      Optional libraries for feature probes
-  CPP, PERL                     Preprocessor command and Perl executable
+  CPP, PERL, PKG_CONFIG         Generation tools and dependency discovery
+  LIBS                          Additional link libraries
   PREFIX, LOCALEDIR             Installation paths used by nlsini.c
 EOF_USAGE
 }
@@ -66,9 +67,9 @@ fi
 common_build_print_invocation "$(basename "$0")"
 
 case "$mode" in
-config|generate)
+config|generate|build|debug|debug-fast|fast_feedback)
     ;;
-build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
+test|install|uninstall|clean)
     echo "Mode '$mode' is not implemented yet." >&2
     echo "Use './build.sh generate' to generate sources, or config for config.h." >&2
     exit 2
@@ -93,6 +94,8 @@ CFLAGS="${CFLAGS:-} -std=c11"
 LDFLAGS=${LDFLAGS:-}
 ICONV_LIBS=${ICONV_LIBS:-}
 GETTEXT_LIBS=${GETTEXT_LIBS:-}
+LIBS=${LIBS:-}
+PKG_CONFIG=${PKG_CONFIG:-pkg-config}
 CPP=${CPP:-"$CC -E -x c"}
 PERL=${PERL:-perl}
 PREFIX=${PREFIX:-/usr/local}
@@ -101,10 +104,14 @@ LOCALEDIR=${LOCALEDIR:-"$PREFIX/share/locale"}
 # Cross builds are supported by compile/link checks; no probes are executed.
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-config.XXXXXXXX")
 config_tmp=$(mktemp "./config.h.tmp.XXXXXXXX")
+build_tmp=
 generate_tmp=
 cleanup() {
     rm -rf -- "$probe_dir"
     rm -f -- "$config_tmp"
+    if [ -n "$build_tmp" ]; then
+        rm -f -- "$build_tmp"
+    fi
     if [ -n "$generate_tmp" ]; then
         rm -rf -- "$generate_tmp"
     fi
@@ -339,7 +346,85 @@ EOF_NLS
     done
 }
 
+build_program() {
+    program=$1
+    program_libs=$2
+    shift 2
+    build_tmp=$(mktemp "./bin/.$program.XXXXXXXX")
+    echo "Compiling $program"
+    # Compile in one invocation per program: no Make-like object cache.
+    $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS "$@" \
+        -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
+        $GETTEXT_LIBS $LIBS
+    chmod 755 "$build_tmp"
+    mv -f -- "$build_tmp" "bin/$program"
+    build_tmp=
+}
+
+build_binaries() {
+    case "$mode" in
+    debug)
+        CFLAGS="$CFLAGS -g3 -Og"
+        CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
+        ;;
+    debug-fast)
+        CFLAGS="$CFLAGS -g2 -O2"
+        CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
+        ;;
+    build)
+        CFLAGS="$CFLAGS -O2"
+        ;;
+    fast_feedback)
+        CFLAGS="$CFLAGS -O0"
+        ;;
+    esac
+
+    if ! command -v "${PKG_CONFIG%% *}" > /dev/null 2>&1; then
+        echo "Required dependency tool not found: $PKG_CONFIG" >&2
+        exit 1
+    fi
+    if ! $PKG_CONFIG --exists libpng zlib; then
+        echo 'Missing libpng or zlib development files (pkg-config).' >&2
+        exit 1
+    fi
+    PNG_CFLAGS=$($PKG_CONFIG --cflags libpng)
+    PNG_LIBS=$($PKG_CONFIG --libs libpng)
+    ZLIB_CFLAGS=$($PKG_CONFIG --cflags zlib)
+    ZLIB_LIBS=$($PKG_CONFIG --libs zlib)
+
+    mkdir -p bin
+    common_sources='io-unix.c enums.c xcf-general.c utils.c nlsini.c'
+    pixel_sources='pixels.c flatten.c flatspec.c scaletab.c table.c'
+
+    # Split the fixed source lists into separate compiler arguments.
+    # shellcheck disable=SC2086
+    build_program xcfinfo '' xcfinfo.c $common_sources
+    # shellcheck disable=SC2086
+    build_program xcf2pnm "$ZLIB_LIBS" xcf2pnm.c $common_sources \
+        $pixel_sources
+    # shellcheck disable=SC2086
+    build_program xcf2png "$PNG_LIBS $ZLIB_LIBS" xcf2png.c \
+        $common_sources $pixel_sources palette.c
+
+    build_tmp=$(mktemp './bin/.xcfview.XXXXXXXX')
+    cp xcfview.in "$build_tmp"
+    chmod 755 "$build_tmp"
+    if [ -f bin/xcfview ] && cmp -s "$build_tmp" bin/xcfview; then
+        :
+    else
+        mv -f -- "$build_tmp" bin/xcfview
+        echo 'Generated bin/xcfview'
+    fi
+    build_tmp=
+}
+
 generate_config
-if [ "$mode" = generate ]; then
+case "$mode" in
+generate)
     generate_sources
-fi
+    ;;
+build|debug|debug-fast|fast_feedback)
+    generate_sources
+    build_binaries
+    ;;
+esac
