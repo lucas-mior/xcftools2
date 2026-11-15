@@ -16,10 +16,8 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#include "cbase.h"
 #include "xcftools.h"
-#include <locale.h>
-#include <stdlib.h>
-#include <string.h>
 #if HAVE_GETOPT_H
 #include <getopt.h>
 #else
@@ -33,40 +31,42 @@
 
 static void
 usage(FILE *where) {
-    fprintf(where, _("Usage: %s [options] filename.xcf[.gz]\n"), progname);
-    fprintf(where, _("Options:\n"));
+    fmt_fprintf(where, _("Usage: %s [options] filename.xcf[.gz]\n"), progname);
+    fmt_fprintf(where, _("Options:\n"));
     opt_usage(where);
     if (where == stderr) {
         exit(1);
     }
+    return;
 }
 
 static void
-printLayerPath(unsigned layerIndex, const char *pathSeparator) {
-    unsigned depth;
-    unsigned i;
+print_layer_path(int32 layer_index, char *path_separator) {
+    uint32 depth;
+    int32 i;
 
-    if (layerIndex >= (unsigned)XCF.numLayers) {
-        FatalBadXCF("Invalid layer index %u", layerIndex);
+    if (layer_index < 0 || layer_index >= XCF.numLayers) {
+        FatalBadXCF("Invalid layer index %d", layer_index);
     }
 
-    depth = XCF.layers[layerIndex].pathLength;
+    depth = XCF.layers[layer_index].pathLength;
     if (depth == 0) {
         return;
     }
 
-    for (i = layerIndex + 1; i < (unsigned)XCF.numLayers; i += 1) {
+    for (i = layer_index + 1; i < XCF.numLayers; i += 1) {
         if (XCF.layers[i].pathLength == depth - 1) {
             break;
         }
     }
 
-    if (i == (unsigned)XCF.numLayers) {
-        FatalBadXCF("No parent for layer %u", layerIndex);
+    if (i == XCF.numLayers) {
+        FatalBadXCF("No parent for layer %d", layer_index);
     }
 
-    printLayerPath(i, pathSeparator);
-    printf("%s%s", pathSeparator, XCF.layers[i].name);
+    print_layer_path(i, path_separator);
+    fmt_printf("%s%s", path_separator, XCF.layers[i].name);
+    return;
 }
 
 int
@@ -75,7 +75,7 @@ main(int argc, char **argv) {
     int option;
     char *unzipper = NULL;
     char *infile = NULL;
-    const char *pathSeparator = "|";
+    char *pathSeparator = "|";
 
     setlocale(LC_ALL, "");
     progname = argv[0];
@@ -110,33 +110,35 @@ main(int argc, char **argv) {
 
     read_or_mmap_xcf(infile, unzipper);
     getBasicXcfInfo();
-    printf(_("Version %d, %dx%d %s, %d layers, compressed %s\n"), XCF.version,
-           XCF.width, XCF.height, _(showGimpImageBaseType(XCF.type)),
-           XCF.numLayers, _(showXcfCompressionType(XCF.compression)));
-    for (i = XCF.numLayers; i--;) {
-        printf("%c %dx%d%+lld%+lld %s %s",
-               XCF.layers[i].isVisible ? '+' : '-', XCF.layers[i].dim.width,
-               XCF.layers[i].dim.height, XCF.layers[i].dim.c.l,
-               XCF.layers[i].dim.c.t, _(showGimpImageType(XCF.layers[i].type)),
-               _(showGimpLayerModeEffects(XCF.layers[i].mode)));
+    fmt_printf(_("Version %d, %dx%d %s, %d layers, compressed %s\n"),
+               XCF.version, XCF.width, XCF.height,
+               _(showGimpImageBaseType(XCF.type)), XCF.numLayers,
+               _(showXcfCompressionType(XCF.compression)));
+    for (i = XCF.numLayers - 1; i >= 0; i -= 1) {
+        fmt_printf("%c %dx%d%+lld%+lld %s %s",
+                   XCF.layers[i].isVisible ? '+' : '-', XCF.layers[i].dim.width,
+                   XCF.layers[i].dim.height, XCF.layers[i].dim.c.l,
+                   XCF.layers[i].dim.c.t,
+                   _(showGimpImageType(XCF.layers[i].type)),
+                   _(showGimpLayerModeEffects(XCF.layers[i].mode)));
         if (XCF.layers[i].opacity < 255) {
-            printf("/%02d%%", XCF.layers[i].opacity * 100 / 255);
+            fmt_printf("/%02d%%", XCF.layers[i].opacity*100 / 255);
         }
         if (XCF.layers[i].hasMask) {
-            printf(_("/mask"));
+            fmt_printf(_("/mask"));
         }
         if (XCF.layers[i].isGroup) {
-            printf(_("/group"));
+            fmt_printf(_("/group"));
         }
 
-        printf(" ");
+        fmt_printf(" ");
 
         if (XCF.version > 2) {
-            printLayerPath(i, pathSeparator);
-            printf("%s", pathSeparator);
+            print_layer_path(i, pathSeparator);
+            fmt_printf("%s", pathSeparator);
         }
 
-        printf("%s\n", XCF.layers[i].name);
+        fmt_printf("%s\n", XCF.layers[i].name);
     }
 
     return 0;
