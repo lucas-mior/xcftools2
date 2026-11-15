@@ -539,6 +539,8 @@ run_regression_tests() {
 
     echo 'Running PNM comparison regression tests'
     "$PYTHON" test/test_compare_pnm.py
+    echo 'Running PNG comparison regression tests'
+    "$PYTHON" test/test_compare_png.py
 
     echo 'Running compressed-pixel security regression tests'
     "$PYTHON" test/test_compressed_pixels.py
@@ -584,6 +586,7 @@ run_regression_tests() {
         cd "$test_tmp" || exit 1
         XCFTOOLS_PREFIX="$project_dir/bin/" \
             XCFTOOLS_PNM_COMPARE="$project_dir/test/compare_pnm.py" \
+            XCFTOOLS_PNG_COMPARE="$project_dir/test/compare_png.py" \
             XCFTOOLS_PYTHON="$PYTHON" \
             XCFTOOLS_LEGACY_NO_NETPBM="$no_netpbm" \
             "$project_dir/test/dotest" -k

@@ -23,10 +23,15 @@ export LC_ALL=C
 
 : ${XCFTOOLS_PREFIX=../}
 : ${XCFTOOLS_PNM_COMPARE=../test/compare_pnm.py}
+: ${XCFTOOLS_PNG_COMPARE=../test/compare_png.py}
 : ${XCFTOOLS_PYTHON=python3}
 
 compare_pnm() {
     "$XCFTOOLS_PYTHON" "$XCFTOOLS_PNM_COMPARE" "$@"
+}
+
+compare_png() {
+    "$XCFTOOLS_PYTHON" "$XCFTOOLS_PNG_COMPARE" "$@"
 }
 
 totaltests=0
@@ -158,46 +163,38 @@ testpnm() {
 }
 
 testpng() {
-    ofilter=cat
-    afilter=cat
-    oargs=""
-    aargs=""
+    # Compare decoded PNG pixels. O:/A: format conversions are unnecessary:
+    # PBM, PGM, PPM, palette and truecolor encodings compare identically.
+    expected_background=''
+    actual_background=''
+    ignore_alpha=0
     while true
     do
-      arg="`echo $1 | cut -c 3-`"
-      case $arg in
-          -pgm) arg="pnmdepth 255" ;;
-          -ppm) arg="pgmtoppm 1,1,1" ;;
-      esac
+      arg="`echo "$1" | cut -c 3-`"
       case $1 in
-          O:*) ofilter="$arg" ;;
-          A:*) afilter="$arg" ;;
-          b:*) oargs="-background $arg -mix" ;;
-          B:*) aargs="-background $arg -mix" ;;
+          O:*) : ;; # PNG color is decoded independently of PNM output format.
+          A::) ignore_alpha=1 ;;
+          A:*) : ;; # Legacy alpha filters become semantic PNG comparisons.
+          b:*) actual_background="$arg" ;;
+          B:*) expected_background="$arg" ;;
           *) answer="$1" ; shift ; break ;;
       esac
       shift
     done
     rm -f o.* a.*
     [ -s pngtype.want ] || perl pngtype.pl < answer/$answer.png > pngtype.want
-    pngtopnm $aargs answer/$answer.png | $ofilter > o.want
-    pngtopnm -alpha answer/$answer.png | $afilter > a.want
     source="$1"
     shift
     testrun "${XCFTOOLS_PREFIX}xcf2png" -oo.png source/$source.xcf.gz "$@"
     perl pngtype.pl < o.png > pngtype
     diff -u pngtype.want pngtype || failed
-    pngtopnm $oargs o.png > o.pnm
-    if [ "$afilter" != : ] ; then
-        pngtopnm -alpha o.png > a.pnm
-        if [ -n "$oargs" ] || [ "$afilter" != cat ]; then
-            compare_pnm o.want o.pnm --alpha a.want a.pnm || failed
-        else
-            compare_pnm o.want o.pnm --alpha a.want a.pnm --mask || failed
-        fi
-    else
-        compare_pnm o.want o.pnm || failed
-    fi
+    png_compare_args=("answer/$answer.png" 'o.png')
+    [ -n "$expected_background" ] && \
+        png_compare_args+=(--expected-background "$expected_background")
+    [ -n "$actual_background" ] && \
+        png_compare_args+=(--actual-background "$actual_background")
+    [ "$ignore_alpha" = 1 ] && png_compare_args+=(--ignore-alpha)
+    compare_png "${png_compare_args[@]}" || failed
     rm pngtype.want
 }
 rm -f pngtype.want

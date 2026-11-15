@@ -23,20 +23,22 @@ byte-for-byte, because different libpng and zlib versions can legitimately
 produce different encodings. PNG color type, bit depth, palette and other
 metadata are still checked by pngtype.pl.
 
-The image-content comparisons use compare_pnm.py (Python standard library),
-which decodes plain and binary PBM/PGM/PPM files and compares pixel values,
-independently of header formatting, image encoding, or channel count. Thus
-P4/P5/P6 representations of the same black-and-white pixels are equivalent.
-The alpha channel is always compared separately and exactly. For a color
-image with an alpha comparison, color differences are ignored only at pixels
-whose alpha is fully zero; partially transparent and opaque pixels remain
-strictly checked. When a test explicitly composites onto a background, its
-resulting color pixels are all compared, including the background.
+PNM output is compared by compare_pnm.py, which decodes plain and binary
+PBM/PGM/PPM files and compares actual pixel samples across encodings. PNG
+output is compared by compare_png.py, which directly decodes PNG palettes,
+transparency chunks, pixel data, and optional test backgrounds without relying
+on Netpbm conversion. Both comparators use the Python standard library.
+Visible color and alpha values are compared strictly (except in tests that
+explicitly suppress alpha checking); RGB differences at
+fully transparent pixels are ignored. For background-composited tests, the
+background color is included in the pixel comparison. The separate pngtype.pl
+metadata comparison remains strict. Legacy A: raw byte filters are no longer
+used for PNG output, because they depend on Netpbm choosing a specific PNM
+encoding.
 
-The comparator is also tested when Netpbm is unavailable. To run its unit
-tests alone, use python3 test/test_compare_pnm.py from the source root.
-The complete legacy image tests still require Netpbm (pngtopnm, pnmdepth,
-and pgmtoppm), plus Perl and Bash.
+Run python3 test/test_compare_pnm.py and python3 test/test_compare_png.py
+from the source root to exercise the comparators without Netpbm. The complete
+legacy PNM image tests still require pngtopnm, pnmdepth and pgmtoppm.
 
 
 The test asssumes that xcftools has been compiled with an
