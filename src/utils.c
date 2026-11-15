@@ -26,7 +26,7 @@ const char *progname = "$0";
 int verboseFlag = 0;
 
 static void
-__ATTRIBUTE__((noreturn))
+__ATTRIBUTE__((__noreturn__))
     vFatalGeneric(int status, const char *format, va_list args) {
     if (format) {
         if (*format == '!') {
@@ -101,7 +101,7 @@ gpl_blurb(void) {
 void *
 xcfmalloc(size_t size) {
     void *ptr = malloc(size);
-    if (!ptr) {
+    if (ptr == NULL) {
         FatalUnexpected(_("Out of memory"));
     }
     return ptr;

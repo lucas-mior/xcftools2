@@ -469,9 +469,11 @@ build_program() {
     echo "Compiling $program"
     # Compile in one invocation per program: no Make-like object cache.
     $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS \
-        -I "$project_dir/src" -I "$project_dir" "$@" \
+        -I "$project_dir/cbase" -I "$project_dir/src" -I "$project_dir" \
+        -DCBASE_HOST_WARNINGS=1 -DTESTING_cbase=0 \
+        "$project_dir/cbase/cbase.c" "$@" \
         -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
-        $GETTEXT_LIBS $LIBS
+        $GETTEXT_LIBS $LIBS -lm
     chmod 755 "$build_tmp"
     mv -f -- "$build_tmp" "bin/$program"
     build_tmp=

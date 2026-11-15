@@ -19,10 +19,13 @@
 #if !defined(XCFTOOLS_H)
 #define XCFTOOLS_H
 
+#include "cbase.h"
 #include "config.h"
 #include "enums.h"
-#include <stddef.h>
-#include <stdio.h>
+
+// Preserve the XCF application's gettext selection over cbase's defaults.
+#undef _
+#undef N_
 
 #if defined(HAVE_GETTEXT) && defined(ENABLE_NLS)
 #include <libintl.h>
@@ -49,7 +52,7 @@ typedef signed long int int32_t;
 #define PRIXPTR "lX"
 #endif
 
-typedef uintptr_t xcfptr_t;
+typedef uintptr xcfptr_t;
 
 #if __GNUC__
 #define __ATTRIBUTE__ __attribute__
@@ -132,15 +135,15 @@ void *xcfmalloc(size_t size);
 void xcffree(void *);
 
 void FatalGeneric(int status, const char *format, ...)
-    __ATTRIBUTE__((format(printf, 2, 3), noreturn));
+    __ATTRIBUTE__((format(printf, 2, 3), __noreturn__));
 void FatalUnexpected(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), noreturn));
+    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
 void FatalBadXCF(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), noreturn));
+    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
 void FatalUnsupportedXCF(const char *format, ...)
-    __ATTRIBUTE__((format(printf, 1, 2), noreturn));
+    __ATTRIBUTE__((format(printf, 1, 2), __noreturn__));
 
-void gpl_blurb(void) __ATTRIBUTE__((noreturn));
+void gpl_blurb(void) __ATTRIBUTE__((__noreturn__));
 
 FILE *openout(const char *);
 void closeout(FILE *, const char *);
