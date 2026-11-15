@@ -317,9 +317,9 @@ generate_sources() {
         cd "$generate_tmp" || exit 1
         ln -s "$project_dir/gimp" gimp
         ln -s "$project_dir/src/config.h" config.h
-        ln -s "$project_dir/options.i" options.i
+        ln -s "$project_dir/src/options.i" options.i
         for generator in mkenumsh.pl mkenumsc.pl mktablec.pl mkopti.pl; do
-            ln -s "$project_dir/$generator" "$generator"
+            ln -s "$project_dir/tools/$generator" "$generator"
         done
 
         "$PERL" mkenumsh.pl gimp/base-enums.h gimp/gimpbaseenums.h \
@@ -401,8 +401,8 @@ EOF_NLS
             esac
         fi
         case "$output" in
-        *.c|*.h) destination="src/$output" ;;
-        *) destination=$output ;;
+        *.c|*.h|*.oi) destination="src/$output" ;;
+        *) destination="man/$output" ;;
         esac
         if [ -f "$destination" ] \
             && cmp -s "$destination" "$generate_tmp/$output"; then
@@ -436,13 +436,13 @@ generate_manuals() {
         xcfinfo.10 xcf2pnm.10 xcf2png.10 xcfview.10 \
         xcfinfo.1i xcf2pnm.1i xcf2pnm.1il \
         xcf2png.1i xcf2png.1il xcfview.1i; do
-        ln -s "$project_dir/$input" "$manual_tmp/$input"
+        ln -s "$project_dir/man/$input" "$manual_tmp/$input"
     done
 
     (
         cd "$manual_tmp" || exit 1
         for command in xcfinfo xcf2pnm xcf2png xcfview; do
-            "$PERL" "$project_dir/mancombine.pl" "$command.10" \
+            "$PERL" "$project_dir/tools/mancombine.pl" "$command.10" \
                 > "$command.1"
             if ! grep -q '^\.TH ' "$command.1" \
                 || grep -q '^\.so ' "$command.1"; then
@@ -474,7 +474,8 @@ generate_manuals() {
     fi
 
     for command in xcfinfo xcf2pnm xcf2png xcfview; do
-        install_generated_manual "$manual_tmp/$command.1" "$command.1"
+        install_generated_manual "$manual_tmp/$command.1" \
+            "man/$command.1"
     done
     if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
         install_generated_manual "$manual_tmp/po/da.mo" 'po/da.mo'
@@ -556,7 +557,7 @@ src/scaletab.c src/table.c'
         $common_sources $pixel_sources src/palette.c
 
     build_tmp=$(mktemp './bin/.xcfview.XXXXXXXX')
-    cp xcfview.in "$build_tmp"
+    cp src/xcfview.in "$build_tmp"
     chmod 755 "$build_tmp"
     if [ -f bin/xcfview ] && cmp -s "$build_tmp" bin/xcfview; then
         :
@@ -770,7 +771,7 @@ prepare_install_plan() {
     : > "$plan"
     for command in xcfinfo xcf2pnm xcf2png xcfview; do
         printf '%s|%s\n' "bin/$command" "bin/$command" >> "$plan"
-        printf '%s|%s\n' "$command.1" \
+        printf '%s|%s\n' "man/$command.1" \
             "share/man/man1/$command.1" >> "$plan"
     done
     if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
@@ -887,10 +888,11 @@ clean_generated() {
         exit 1
     fi
     rm -f -- src/config.h src/enums.h src/enums.c src/table.c src/nlsini.c
-    rm -f -- xcfinfo.oi xcfinfo.1i xcfinfo.1il xcfinfo.1 \
-        xcf2pnm.oi xcf2pnm.1i xcf2pnm.1il xcf2pnm.1 \
-        xcf2png.oi xcf2png.1i xcf2png.1il xcf2png.1 \
-        xcfview.oi xcfview.1i xcfview.1il xcfview.1
+    rm -f -- src/xcfinfo.oi src/xcf2pnm.oi src/xcf2png.oi src/xcfview.oi
+    rm -f -- man/xcfinfo.1i man/xcfinfo.1il man/xcfinfo.1 \
+        man/xcf2pnm.1i man/xcf2pnm.1il man/xcf2pnm.1 \
+        man/xcf2png.1i man/xcf2png.1il man/xcf2png.1 \
+        man/xcfview.1i man/xcfview.1il man/xcfview.1
     rm -f -- po/da.mo manpo/xcfinfo.da.1 manpo/xcf2pnm.da.1 \
         manpo/xcf2png.da.1 manpo/xcfview.da.1
     rm -f -- bin/xcfinfo bin/xcf2pnm bin/xcf2png bin/xcfview

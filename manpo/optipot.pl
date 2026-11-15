@@ -1,6 +1,6 @@
 #! /usr/bin/perl
 # This script extracts translatable manpage fragments from
-# option.i
+# src/options.i
 #
 # This file was written by Henning Makholm <henning@makholm.net>
 # It is hereby in the public domain.
@@ -19,7 +19,7 @@
 
 use strict ; use warnings ;
 
-my $masterfile = "options.i" ;
+my $masterfile = "src/options.i" ;
 
 open OPTIONS, "<", $masterfile or die "Cannot open $masterfile" ;
 

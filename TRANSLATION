@@ -33,12 +33,12 @@ Do not edit po/da.mo, which is a generated binary.
 The manpo/ directory contains experimental man-page translation
 support. The option text can be extracted with:
 
-   perl manpo/optipot.pl > options.mi
+   perl manpo/optipot.pl > man/options.mi
 
 Then a new template can be generated using:
 
-   perl manpo/mantranslate.pl -x options.mi xcfinfo.10 \
-       xcf2pnm.10 xcf2png.10 xcfview.10 exit.1i \
+   perl manpo/mantranslate.pl -x man/options.mi man/xcfinfo.10 \
+       man/xcf2pnm.10 man/xcf2png.10 man/xcfview.10 man/exit.1i \
        > manpo/manpages.pot
 
 Review changes to this template before merging into manpo/da.po.

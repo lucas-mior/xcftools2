@@ -11,14 +11,15 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 GENERATORS = (
-    "build.sh", "mkopti.pl", "mkenumsh.pl", "mkenumsc.pl", "mktablec.pl",
-    "options.i",
+    "build.sh", "tools/mkopti.pl", "tools/mkenumsh.pl",
+    "tools/mkenumsc.pl", "tools/mktablec.pl", "src/options.i",
 )
 OUTPUTS = (
     "src/enums.h", "src/enums.c", "src/table.c", "src/nlsini.c",
-    "xcfinfo.oi", "xcfinfo.1i", "xcf2pnm.oi", "xcf2pnm.1i",
-    "xcf2pnm.1il", "xcf2png.oi", "xcf2png.1i", "xcf2png.1il",
-    "xcfview.oi", "xcfview.1i",
+    "src/xcfinfo.oi", "man/xcfinfo.1i", "src/xcf2pnm.oi",
+    "man/xcf2pnm.1i", "man/xcf2pnm.1il", "src/xcf2png.oi",
+    "man/xcf2png.1i", "man/xcf2png.1il", "src/xcfview.oi",
+    "man/xcfview.1i",
 )
 
 
@@ -28,6 +29,7 @@ class GenerationTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.project = Path(self.temporary.name)
         for name in GENERATORS:
+            (self.project / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, self.project / name)
         for name in ("cbase", "gimp"):
             (self.project / name).symlink_to(ROOT / name, target_is_directory=True)

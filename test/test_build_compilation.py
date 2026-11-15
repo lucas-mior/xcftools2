@@ -20,10 +20,9 @@ class CompilationTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.project = Path(self.temporary.name) / "project with spaces"
         self.project.mkdir()
-        for file in ROOT.iterdir():
-            if (file.name.endswith((".pl", ".i", ".in", ".10"))
-                    or file.name == "exit.1i"):
-                shutil.copy2(file, self.project / file.name)
+        shutil.copytree(ROOT / "tools", self.project / "tools")
+        shutil.copytree(ROOT / "man", self.project / "man",
+                        ignore=shutil.ignore_patterns("*.1", "*.1i", "*.1il"))
         shutil.copytree(ROOT / "src", self.project / "src")
         shutil.copy2(ROOT / "build.sh", self.project / "build.sh")
         for directory in ("cbase", "gimp"):

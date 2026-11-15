@@ -52,8 +52,8 @@ From a freshly extracted source tree, run:
 
    ./build.sh build
 
-The command generates `src/config.h`, the required C source fragments under
-`src/`, English manual pages, and these executables:
+The command generates C sources and option fragments under `src/`, English
+manual pages under `man/`, and these executables:
 
    bin/xcfinfo
    bin/xcf2pnm
