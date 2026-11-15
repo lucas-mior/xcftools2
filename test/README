@@ -1,5 +1,21 @@
-This regression test requires perl, bash, and some programs from
-netpbm: pngtopnm, pnmdepth and pgmtoppm.
+Running the tests
+=================
+
+From the source root, run ./build.sh test. This compiles the programs into
+bin/, runs the compressed-pixel and pointer/layer-path security regressions,
+and then runs the legacy regression script in a temporary directory.
+No Makefile is used, and the test fixtures are not modified.
+
+If pngtopnm, pnmdepth, or pgmtoppm is missing, the legacy error-handling and
+xcfinfo tests still run; only the image-comparison tests are skipped, with an
+explicit notice. Set XCFTOOLS_LEGACY_TESTS=require to fail rather than skip,
+or XCFTOOLS_LEGACY_TESTS=skip to omit legacy tests entirely.
+
+To additionally run the slower build-system integration tests, use
+XCFTOOLS_TEST_BUILD=1 ./build.sh test.
+
+The full legacy image-comparison suite requires Perl, Bash, and Netpbm:
+pngtopnm, pnmdepth and pgmtoppm.
 
 The expected outputs are stored as PNG files, which compress better
 than just gzipped PxM, but the output from xcf2png is not compared

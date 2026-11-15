@@ -2,6 +2,7 @@
 """Regression tests for XCF pointer and layer-path bounds."""
 
 import gzip
+import os
 import pathlib
 import struct
 import subprocess
@@ -10,8 +11,9 @@ import tempfile
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-XCFINFO = ROOT / "xcfinfo"
-XCF2PNG = ROOT / "xcf2png"
+BIN_DIR = pathlib.Path(os.environ.get("XCFTOOLS_BIN_DIR", str(ROOT / "bin")))
+XCFINFO = BIN_DIR / "xcfinfo"
+XCF2PNG = BIN_DIR / "xcf2png"
 SOURCES = ROOT / "test" / "source"
 
 

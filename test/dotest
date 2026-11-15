@@ -32,6 +32,18 @@ then
     keepgoing=1
 fi
 
+finish_tests() {
+    echo =======================================================
+    if (( failedtests )); then
+        echo "$failedtests of $totaltests tests FAILED"
+        echo =======================================================
+        exit 1
+    fi
+    echo "All $totaltests tests PASSED"
+    echo =======================================================
+    exit 0
+}
+
 failed() {
     if (( lastfailed != totaltests ))
     then
@@ -59,7 +71,7 @@ testrun() {
         pipe="$3" ;
         shift ; shift ; shift ;
         echo "===>" $pipe "|" $pgm "$@"
-        $pipe | $pgm "$@" > stdout.txt 2> stderr.txt
+        $pipe | "$pgm" "$@" > stdout.txt 2> stderr.txt
     else
         echo "===>" "$@"
         "$@" > stdout.txt 2> stderr.txt
@@ -87,11 +99,11 @@ errtest() {
     shift
     [ -f expected:stderr ] && \
         (sed "1s!^!$program: !" expected:stderr > expected.stderr)
-    testrun --exit $expect $program "$@"
+    testrun --exit "$expect" "$program" "$@"
 }
 
 testinfo() {
-    testrun ${XCFTOOLS_PREFIX}xcfinfo "$@"
+    testrun "${XCFTOOLS_PREFIX}xcfinfo" "$@"
 }
 
 testpnm() {
@@ -126,7 +138,7 @@ testpnm() {
     fi
     source="$1"
     shift
-    testrun ${XCFTOOLS_PREFIX}xcf2pnm \
+    testrun "${XCFTOOLS_PREFIX}xcf2pnm" \
         -@ -oo.$oext $aopt source/$source.xcf.gz "$@"
     [ -z "$oanswer" ] || cmp o.want o.$oext || failed
     [ -z "$aanswer" ] || cmp a.want a.pnm || failed
@@ -159,7 +171,7 @@ testpng() {
     pngtopnm -alpha answer/$answer.png | $afilter > a.want
     source="$1"
     shift
-    testrun ${XCFTOOLS_PREFIX}xcf2png -oo.png source/$source.xcf.gz "$@"
+    testrun "${XCFTOOLS_PREFIX}xcf2png" -oo.png source/$source.xcf.gz "$@"
     perl pngtype.pl < o.png > pngtype
     diff -u pngtype.want pngtype || failed
     pngtopnm $oargs o.png > o.pnm
@@ -389,6 +401,10 @@ cp /dev/null expected.stdout
 #############################################################################
 #############################################################################
 
+if [ "${XCFTOOLS_LEGACY_NO_NETPBM:-0}" = 1 ]; then
+    echo 'SKIP legacy image comparisons: Netpbm tools are unavailable'
+    finish_tests
+fi
 
 #############################################################################
 #
@@ -726,16 +742,6 @@ testpnm o:misc1 a:misc1 tiletest Mid Crossed \
 #
 #  Report the final status
 
-echo =======================================================
-if (( failedtests ))
-then
-    echo $failedtests of $totaltests tests FAILED
-    echo =======================================================
-    exit 1
-else
-    echo All $totaltests tests PASSED
-    echo =======================================================
-    exit 0
-fi
+finish_tests
 
 # End

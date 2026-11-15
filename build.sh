@@ -32,7 +32,7 @@ Modes:
   debug          Debug build, default
   debug-fast     Optimized debug build
   fast_feedback  Fast compilation
-  test           Run tests (implemented in step 5)
+  test           Build and run Python and legacy regression tests
   install        Install tools (implemented in step 6)
   uninstall      Uninstall tools (implemented in step 6)
   clean          Remove generated files (implemented in step 6)
@@ -47,6 +47,9 @@ Configuration environment:
   CPP, PERL, PKG_CONFIG         Generation tools and dependency discovery
   LIBS                          Additional link libraries
   PREFIX, LOCALEDIR             Installation paths used by nlsini.c
+  PYTHON                        Python 3 interpreter (default: python3)
+  XCFTOOLS_LEGACY_TESTS         auto|require|skip (default: auto)
+  XCFTOOLS_TEST_BUILD           0|1: rerun slower build-system tests (default: 0)
 EOF_USAGE
 }
 
@@ -71,9 +74,9 @@ fi
 common_build_print_invocation "$(basename "$0")"
 
 case "$mode" in
-config|generate|docs|translations|build|debug|debug-fast|fast_feedback)
+config|generate|docs|translations|build|debug|debug-fast|fast_feedback|test)
     ;;
-test|install|uninstall|clean)
+install|uninstall|clean)
     echo "Mode '$mode' is not implemented yet." >&2
     echo "Use './build.sh generate' to generate sources, or config for config.h." >&2
     exit 2
@@ -111,6 +114,17 @@ PKG_CONFIG=${PKG_CONFIG:-pkg-config}
 CPP=${CPP:-"$CC -E -x c"}
 PERL=${PERL:-perl}
 MSGFMT=${MSGFMT:-msgfmt}
+PYTHON=${PYTHON:-python3}
+XCFTOOLS_LEGACY_TESTS=${XCFTOOLS_LEGACY_TESTS:-auto}
+XCFTOOLS_TEST_BUILD=${XCFTOOLS_TEST_BUILD:-0}
+case "$XCFTOOLS_TEST_BUILD" in
+0|1) ;;
+*) echo "XCFTOOLS_TEST_BUILD must be 0 or 1" >&2; exit 2 ;;
+esac
+case "$XCFTOOLS_LEGACY_TESTS" in
+auto|require|skip) ;;
+*) echo "XCFTOOLS_LEGACY_TESTS must be auto, require, or skip" >&2; exit 2 ;;
+esac
 PREFIX=${PREFIX:-/usr/local}
 LOCALEDIR=${LOCALEDIR:-"$PREFIX/share/locale"}
 
@@ -120,6 +134,7 @@ config_tmp=$(mktemp "./config.h.tmp.XXXXXXXX")
 build_tmp=
 generate_tmp=
 manual_tmp=
+test_tmp=
 cleanup() {
     rm -rf -- "$probe_dir"
     rm -f -- "$config_tmp"
@@ -131,6 +146,9 @@ cleanup() {
     fi
     if [ -n "$manual_tmp" ]; then
         rm -rf -- "$manual_tmp"
+    fi
+    if [ -n "$test_tmp" ]; then
+        rm -rf -- "$test_tmp"
     fi
 }
 trap cleanup EXIT
@@ -450,7 +468,7 @@ build_program() {
 
 build_binaries() {
     case "$mode" in
-    debug)
+    debug|test)
         CFLAGS="$CFLAGS -g3 -Og"
         CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
         ;;
@@ -505,6 +523,66 @@ build_binaries() {
     build_tmp=
 }
 
+run_regression_tests() {
+    if ! command -v "$PYTHON" > /dev/null 2>&1; then
+        echo "Python 3 interpreter not found: $PYTHON" >&2
+        exit 1
+    fi
+    if [ "$XCFTOOLS_TEST_BUILD" = 1 ]; then
+        echo 'Running build-system regression tests'
+        "$PYTHON" -m unittest discover -s test \
+            -p 'test_build_*.py' -v
+    fi
+
+    echo 'Running compressed-pixel security regression tests'
+    "$PYTHON" test/test_compressed_pixels.py
+    echo 'Running pointer and layer-path security regression tests'
+    "$PYTHON" test/test_pointer_layer_bounds.py
+
+    if [ "$XCFTOOLS_LEGACY_TESTS" = skip ]; then
+        echo 'SKIP legacy regression tests: XCFTOOLS_LEGACY_TESTS=skip'
+        return
+    fi
+
+    for required_tool in bash cc diff cmp zcat; do
+        if ! command -v "$required_tool" > /dev/null 2>&1; then
+            echo "Legacy regression test prerequisite missing: $required_tool" >&2
+            exit 1
+        fi
+    done
+
+    missing_netpbm=
+    for required_tool in pngtopnm pnmdepth pgmtoppm; do
+        if ! command -v "$required_tool" > /dev/null 2>&1; then
+            missing_netpbm="$missing_netpbm $required_tool"
+        fi
+    done
+    no_netpbm=0
+    if [ -n "$missing_netpbm" ]; then
+        if [ "$XCFTOOLS_LEGACY_TESTS" = require ]; then
+            echo "Missing Netpbm test prerequisites:$missing_netpbm" >&2
+            exit 1
+        fi
+        no_netpbm=1
+        echo "SKIP legacy image-comparison tests: missing Netpbm tools:$missing_netpbm"
+    fi
+
+    # Run the legacy script in an isolated working directory: it creates
+    # expected output, compiles a helper, and removes temporary files.
+    test_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-test.XXXXXXXX")
+    ln -s "$project_dir/test/source" "$test_tmp/source"
+    ln -s "$project_dir/test/answer" "$test_tmp/answer"
+    ln -s "$project_dir/test/pngtype.pl" "$test_tmp/pngtype.pl"
+    echo 'Running legacy regression tests'
+    (
+        cd "$test_tmp" || exit 1
+        XCFTOOLS_PREFIX="$project_dir/bin/" \
+            XCFTOOLS_LEGACY_NO_NETPBM="$no_netpbm" \
+            "$project_dir/test/dotest" -k
+    )
+    echo 'All enabled test suites passed'
+}
+
 generate_config
 case "$mode" in
 generate)
@@ -514,9 +592,12 @@ docs|translations)
     generate_sources
     generate_manuals
     ;;
-build|debug|debug-fast|fast_feedback)
+build|debug|debug-fast|fast_feedback|test)
     generate_sources
     generate_manuals
     build_binaries
+    if [ "$mode" = test ]; then
+        run_regression_tests
+    fi
     ;;
 esac

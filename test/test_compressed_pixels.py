@@ -2,6 +2,7 @@
 """Regression checks for bounded RLE and Zlib tile decoding."""
 
 import gzip
+import os
 import pathlib
 import struct
 import subprocess
@@ -11,7 +12,8 @@ import zlib
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BINARY = ROOT / "xcf2png"
+BIN_DIR = pathlib.Path(os.environ.get("XCFTOOLS_BIN_DIR", str(ROOT / "bin")))
+BINARY = BIN_DIR / "xcf2png"
 SOURCES = ROOT / "test" / "source"
 
 
