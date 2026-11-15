@@ -72,7 +72,9 @@ read_or_mmap_xcf(const char *filename, const char *unzipper) {
     }
 
     if (*unzipper) {
-        int pid, status, outfd;
+        int pid;
+        int status;
+        int outfd;
 #if HAVE_MMAP
         xcfstream = tmpfile();
         if (!xcfstream) {

@@ -29,7 +29,7 @@
 #else
 #include <unistd.h>
 #endif
-#ifndef HAVE_GETOPT_LONG
+#if !defined(HAVE_GETOPT_LONG)
 #define getopt_long(argc, argv, optstring, l1, l2) getopt(argc, argv, optstring)
 #endif
 
@@ -57,11 +57,11 @@ my_error_callback(png_structp png_ptr, png_const_charp errormsg) {
     FatalUnexpected(_("Libpng error '%s'"), errormsg);
 }
 
-#ifndef png_voidp_NULL
+#if !defined(png_voidp_NULL)
 #define png_voidp_NULL NULL
 #endif
 
-#ifndef png_error_ptr_NULL
+#if !defined(png_error_ptr_NULL)
 #define png_error_ptr_NULL NULL
 #endif
 
@@ -308,8 +308,10 @@ selectCallback(void) {
 static rgba
 findUnusedColor(rgba *pixels[], unsigned width, unsigned height) {
     size_t freqtab[256];
-    unsigned x, y;
-    unsigned i, j;
+    unsigned x;
+    unsigned y;
+    unsigned i;
+    unsigned j;
     rgba sofar;
 
     for (i = 0; i < 256; i++) {
@@ -436,7 +438,8 @@ main(int argc, char **argv) {
             if (unused
                 && (flatspec.out_color_mode == COLOR_RGB
                     || degrayPixel(unused) >= 0)) {
-                unsigned x, y;
+                unsigned x;
+                unsigned y;
                 unused = NEWALPHA(unused, 0);
                 for (y = 0; y < flatspec.dim.height; y++) {
                     for (x = 0; x < flatspec.dim.width; x++) {

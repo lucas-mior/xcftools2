@@ -25,7 +25,8 @@
 
 static rgba
 __ATTRIBUTE__((noinline, const)) composite_one(rgba bot, rgba top) {
-    unsigned tfrac, alpha;
+    unsigned tfrac;
+    unsigned alpha;
 
     tfrac = ALPHA(top);
     alpha = 255;
@@ -226,7 +227,9 @@ struct HSV {
         HUE_GREEN_BLUE_RED,
         HUE_GREEN_RED_BLUE
     } hue;
-    unsigned ch1, ch2, ch3;
+    unsigned ch1;
+    unsigned ch2;
+    unsigned ch3;
 };
 
 static void
@@ -329,7 +332,8 @@ __ATTRIBUTE__((noinline)) merge_exotic(struct Tile *bot, const struct Tile *top,
                     hsvBot.ch1 = hsvBot.ch2 = hsvBot.ch3 = hsvTop.ch3;
                 }
             } else {
-                unsigned mfNum, mfDenom;
+                unsigned mfNum;
+                unsigned mfDenom;
                 if (mode == GIMP_HUE_MODE || mode == GIMP_COLOR_MODE) {
                     mfNum = hsvTop.ch2 - hsvTop.ch1;
                     mfDenom = hsvTop.ch3 - hsvTop.ch1;
@@ -652,7 +656,10 @@ addBackground(struct FlattenSpec *spec, struct Tile *tile, unsigned ncols) {
 void
 flattenIncrementally(struct FlattenSpec *spec, lineCallback callback) {
     rgba *rows[TILE_HEIGHT];
-    unsigned i, y, nrows, ncols;
+    unsigned i;
+    unsigned y;
+    unsigned nrows;
+    unsigned ncols;
     struct rect where;
     struct Tile *tile;
     static struct Tile toptile;

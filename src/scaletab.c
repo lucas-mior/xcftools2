@@ -17,14 +17,15 @@
  */
 
 #include "pixels.h"
-#ifndef PRECOMPUTED_SCALETABLE
-
+#if !defined(PRECOMPUTED_SCALETABLE)
 uint8_t scaletable[256][256];
 int ok_scaletable = 0;
 
 void
 mk_scaletable(void) {
-    unsigned p, q, r;
+    unsigned p;
+    unsigned q;
+    unsigned r;
     if (ok_scaletable) {
         return;
     }

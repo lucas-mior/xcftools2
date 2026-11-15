@@ -138,7 +138,8 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
     } else {
         for (i = 0; i < spec->numLayers; i++) {
             GimpLayerModeEffects mode;
-            int opacity, hasMask;
+            int opacity;
+            int hasMask;
             unsigned j;
 
             for (j = 0;; j++) {
@@ -316,7 +317,8 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
 void
 analyse_colormode(struct FlattenSpec *spec, rgba **allPixels,
                   guesser guess_callback) {
-    unsigned x, y;
+    unsigned x;
+    unsigned y;
     int status;
     /* 8 - looking for any transparency
      * 4 - looking for partially transparent pixels

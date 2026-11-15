@@ -16,7 +16,7 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
-#ifndef PIXELS_H
+#if !defined(PIXELS_H)
 #define PIXELS_H
 
 #include "xcftools.h"
@@ -53,7 +53,7 @@ typedef uint32_t rgba;
 #define NULLALPHA(rgba) ((uint8_t)(rgba) == 0)
 #define NEWALPHA(rgb, a) (((rgba)(rgb) & 0xFFFFFF00) + (a))
 
-#ifdef PRECOMPUTED_SCALETABLE
+#if defined(PRECOMPUTED_SCALETABLE)
 extern const uint8_t scaletable[256][256];
 #define INIT_SCALETABLE_IF(foo) ((void)0)
 #else

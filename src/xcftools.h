@@ -16,7 +16,7 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
-#ifndef XCFTOOLS_H
+#if !defined(XCFTOOLS_H)
 #define XCFTOOLS_H
 
 #include "config.h"
@@ -70,7 +70,7 @@ ntohl(uint32_t a) {
 }
 #endif
 
-#ifndef HAVE_STRCASECMP
+#if !defined(HAVE_STRCASECMP)
 #define strcasecmp strcmp
 #endif
 
@@ -183,8 +183,10 @@ const char *xcfString(xcfptr_t ptr, xcfptr_t *after);
 
 struct tileDimensions {
     struct rect c;
-    unsigned width, height;
-    unsigned tilesx, tilesy;
+    unsigned width;
+    unsigned height;
+    unsigned tilesx;
+    unsigned tilesy;
     unsigned ntiles;
 };
 /* computeDimensions assumes that width, height, c.l, and c.t are set */
@@ -202,7 +204,8 @@ struct xcfLayer {
     GimpLayerModeEffects mode;
     GimpImageType type;
     unsigned int opacity;
-    int isVisible, hasMask;
+    int isVisible;
+    int hasMask;
     xcfptr_t propptr;
     struct xcfTiles pixels;
     struct xcfTiles mask;
@@ -213,7 +216,8 @@ struct xcfLayer {
 
 extern struct xcfImage {
     int version;
-    unsigned width, height;
+    unsigned width;
+    unsigned height;
     GimpImageBaseType type;
     GimpPrecision pformat;
     XcfCompressionType compression;

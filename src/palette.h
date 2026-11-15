@@ -16,7 +16,7 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
-#ifndef PALETTE_H
+#if !defined(PALETTE_H)
 #define PALETTE_H
 
 #include "pixels.h"

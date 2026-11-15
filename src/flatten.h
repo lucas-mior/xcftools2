@@ -16,7 +16,7 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
-#ifndef FLATTEN_H
+#if !defined(FLATTEN_H)
 #define FLATTEN_H
 
 #include "pixels.h"

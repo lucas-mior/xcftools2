@@ -27,7 +27,7 @@
 #else
 #include <unistd.h>
 #endif
-#ifndef HAVE_GETOPT_LONG
+#if !defined(HAVE_GETOPT_LONG)
 #define getopt_long(argc, argv, optstring, l1, l2) getopt(argc, argv, optstring)
 #endif
 

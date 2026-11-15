@@ -21,7 +21,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef HAVE_ICONV
+#if defined(HAVE_ICONV)
 #include <iconv.h>
 #elif !defined(ICONV_CONST)
 #define ICONV_CONST const
@@ -139,7 +139,7 @@ xcfString(xcfptr_t ptr, xcfptr_t *after) {
             break;
         }
     }
-#ifdef HAVE_ICONV
+#if defined(HAVE_ICONV)
     {
         size_t targetsize = length + 1;
         int sloppy_translation = 0;
@@ -241,7 +241,8 @@ void
 getBasicXcfInfo(void) {
     xcfptr_t ptr, data, layerfile;
     PropType type;
-    int i, j;
+    int i;
+    int j;
 
     xcfCheckspace(0, 14 + 7 * 4, "(very short)");
     if (strcmp((char *)xcf_file, "gimp xcf file") == 0) {

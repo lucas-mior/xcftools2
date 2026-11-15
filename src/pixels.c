@@ -173,7 +173,7 @@ initColormap(void) {
     copyStraightPixels(colormap, ncolors, XCF.colormapptr + 4,
                        &convertColormap);
     colormapLength = ncolors;
-#ifdef xDEBUG
+#if defined(xDEBUG)
     {
         unsigned j;
         fprintf(stderr, "Colormap decoding OK\n");
@@ -296,7 +296,11 @@ copyDeflatedPixels(rgba *dest, unsigned pixels, xcfptr_t ptr,
     z_stream zs;
     int zret;
     uint8_t buf[TILE_WIDTH * TILE_HEIGHT * 4 + 1];
-    size_t expected, supplied, remaining, chunk, decoded;
+    size_t expected;
+    size_t supplied;
+    size_t remaining;
+    size_t chunk;
+    size_t decoded;
 
     if (ptr >= xcf_length) {
         FatalBadXCF("Invalid Zlib tile offset at %" PRIXPTR, ptr);
@@ -357,10 +361,11 @@ copyDeflatedPixels(rgba *dest, unsigned pixels, xcfptr_t ptr,
 static inline void
 copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
               convertParams *params) {
-    unsigned i, j;
+    unsigned i;
+    unsigned j;
     rgba base_pixel = params->base_pixel;
 
-#ifdef xDEBUG
+#if defined(xDEBUG)
     fprintf(stderr,
             "RLE stream at %" PRIXPTR ", want %u x %u pixels, base %x\n", ptr,
             params->bpp, npixels, base_pixel);
@@ -417,7 +422,7 @@ copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
             }
         }
     }
-#ifdef xDEBUG
+#if defined(xDEBUG)
     fprintf(stderr, "RLE decoding OK at %" PRIXPTR "\n", ptr);
     /*
     for( j = 0 ; j < npixels ; j++ ) {
@@ -464,7 +469,7 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
         return tile;
     }
 
-#ifdef xDEBUG
+#if defined(xDEBUG)
     fprintf(stderr, "getMaskOrLayer: (%d-%d),(%d-%d)\n", left, right, top,
             bottom);
 #endif
@@ -486,10 +491,18 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
         unsigned width = want.r - want.l;
         rgba *pixvert = tile->pixels;
         rgba *pixhoriz;
-        int y, ty, l0, l1;
-        int x, tx, c0, c1;
-        unsigned lstart, lnum;
-        unsigned cstart, cnum;
+        int y;
+        int ty;
+        int l0;
+        int l1;
+        int x;
+        int tx;
+        int c0;
+        int c1;
+        unsigned lstart;
+        unsigned lnum;
+        unsigned cstart;
+        unsigned cnum;
 
         if (!isSubrect(want, dim->c)) {
             if (want.l < dim->c.l) {
@@ -509,7 +522,7 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
             tile->summary = -1; /* I.e. whatever the jigsaw pieces say */
         }
 
-#ifdef xDEBUG
+#if defined(xDEBUG)
         fprintf(stderr, "jig0 (%d-%d),(%d-%d)\n", left, right, top, bottom);
 #endif
 
@@ -531,9 +544,10 @@ getMaskOrLayerTile(struct tileDimensions *dim, struct xcfTiles *tiles,
                 {
                     static struct Tile tmptile;
                     unsigned dwidth = c1 - c0;
-                    unsigned i, j;
+                    unsigned i;
+                    unsigned j;
                     tmptile.count = (c1 - c0) * (l1 - l0);
-#ifdef xDEBUG
+#if defined(xDEBUG)
                     fprintf(
                         stderr,
                         "jig ty=%u(%u-%u-%u)(%u+%u) tx=%u(%u-%u-%u)(%u+%u)\n",
@@ -577,7 +591,7 @@ struct Tile *
 getLayerTile(struct xcfLayer *layer, const struct rect *where) {
     struct Tile *data;
 
-#ifdef xDEBUG
+#if defined(xDEBUG)
     fprintf(stderr, "getLayerTile(%s): (%d-%d),(%d-%d)\n", layer->name,
             where->l, where->r, where->t, where->b);
 #endif
