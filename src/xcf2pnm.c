@@ -16,12 +16,9 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
-#include "flatten.h"
+#include "cbase.h"
 #include "xcftools.h"
-#include <ctype.h>
-#include <locale.h>
-#include <stdlib.h>
-#include <string.h>
+#include "flatten.h"
 #if HAVE_GETOPT_H
 #include <getopt.h>
 #else
@@ -35,13 +32,14 @@
 
 static void
 usage(FILE *where) {
-    fprintf(where, _("Usage: %s [options] filename.xcf[.gz] [layers]\n"),
-            progname);
-    fprintf(where, _("Options:\n"));
+    char *usage_text = _("Usage: %s [options] filename.xcf[.gz] [layers]\n");
+    fmt_fprintf(where, usage_text, progname);
+    fmt_fprintf(where, _("Options:\n"));
     opt_usage(where);
     if (where == stderr) {
         exit(1);
     }
+    return;
 }
 
 static int suppress_byline;
@@ -51,29 +49,40 @@ static FILE *transfile = NULL;
 
 static void
 start_writing(FILE **f, int version) {
-    const char *format[]
-        = {"(format zero)", "PBM-ascii", "PGM-ascii", "PPM-ascii",
-           "PBM",           "PGM",       "PPM"};
+    char *format[] = {
+        "(format zero)", "PBM-ascii", "PGM-ascii", "PPM-ascii",
+        "PBM", "PGM", "PPM",
+    };
 
     if (verbose_flag) {
-        fprintf(stderr,
-                f == &outfile ? _("Writing converted image as %s\n")
-                              : _("Writing transparency map as %s\n"),
-                format[version]);
+        if (f == &outfile) {
+            char *message = _("Writing converted image as %s\n");
+            fmt_fprintf(stderr, message, format[version]);
+        } else {
+            char *message = _("Writing transparency map as %s\n");
+            fmt_fprintf(stderr, message, format[version]);
+        }
     }
 
-    *f = openout(f == &outfile ? flatspec.output_filename
-                               : flatspec.transmap_filename);
-    fprintf(*f, "P%d", version);
-    if (suppress_byline)
-        ;
-    else if (f == &outfile) {
-        fprintf(*f, _(" # Converted by xcf2pnm %s"), PACKAGE_VERSION);
+    if (f == &outfile) {
+        *f = openout(flatspec.output_filename);
     } else {
-        fprintf(*f, _(" # Transparency map by xcf2pnm %s"), PACKAGE_VERSION);
+        *f = openout(flatspec.transmap_filename);
     }
-    fprintf(*f, "\n%d %d\n%s", flatspec.dim.width, flatspec.dim.height,
-            version == 4 ? "" : "255\n");
+    fmt_fprintf(*f, "P%d", version);
+    if (!suppress_byline) {
+        if (f == &outfile) {
+            fmt_fprintf(*f, _(" # Converted by xcf2pnm %s"), PACKAGE_VERSION);
+        } else {
+            char *message = _(" # Transparency map by xcf2pnm %s");
+            fmt_fprintf(*f, message, PACKAGE_VERSION);
+        }
+    }
+    fmt_fprintf(*f, "\n%d %d\n", flatspec.dim.width, flatspec.dim.height);
+    if (version != 4) {
+        fmt_fprintf(*f, "255\n");
+    }
+    return;
 }
 
 int
@@ -85,13 +94,12 @@ put_pbm_row(FILE *file, unsigned num, Rgba *pixels, Rgba mask) {
     for (i = 0; i < num; i += 1) {
         out <<= 1;
         if ((pixels[i] & mask) == 0) {
-            out++; /* 1 is black */
-        } else if ((pixels[i] & mask) == mask)
-            ; /* 0 is white */
-        else {
+            out += 1; /* 1 is black */
+        } else if ((pixels[i] & mask) != mask) {
             return 0;
         }
-        if (--bitsleft == 0) {
+        bitsleft -= 1;
+        if (bitsleft == 0) {
             putc(out, file);
             out = 0;
             bitsleft = 8;
@@ -133,6 +141,7 @@ callback_common(unsigned num, Rgba *pixels) {
         }
     }
     xcffree(pixels);
+    return;
 }
 
 static void
@@ -147,6 +156,7 @@ ppm_callback(unsigned num, Rgba *pixels) {
         putc((pixels[i] >> BLUE_SHIFT) & 0xFF, outfile);
     }
     callback_common(num, pixels);
+    return;
 }
 
 static void
@@ -165,6 +175,7 @@ pgm_callback(unsigned num, Rgba *pixels) {
         putc(gray, outfile);
     }
     callback_common(num, pixels);
+    return;
 }
 
 static void
@@ -179,27 +190,30 @@ pbm_callback(unsigned num, Rgba *pixels) {
                             "are black or white"));
     }
     callback_common(num, pixels);
+    return;
 }
 
 static enum out_color_mode
-guess_color_mode(const char *string) {
-    if (strlen(string) >= 3) {
-        string += strlen(string) - 3;
-        if (strcmp(string, "ppm") == 0) {
-            return COLOR_RGB;
-        }
-        if (strcmp(string, "pgm") == 0) {
-            return COLOR_GRAY;
-        }
-        if (strcmp(string, "pbm") == 0) {
-            return COLOR_MONO;
-        }
+guess_color_mode(char *string) {
+    int32 length = strlen32(string);
+    if (length < 3) {
+        return COLOR_BY_FILENAME;
+    }
+    string += length - 3;
+    if (strequal(string, "ppm")) {
+        return COLOR_RGB;
+    }
+    if (strequal(string, "pgm")) {
+        return COLOR_GRAY;
+    }
+    if (strequal(string, "pbm")) {
+        return COLOR_MONO;
     }
     return COLOR_BY_FILENAME;
 }
 
 static LineCallback
-selectCallback(void) {
+select_callback(void) {
     if (flatspec.transmap_filename && ALPHA(flatspec.default_pixel) >= 128) {
         FatalGeneric(101, _("The -a option was given, "
                             "but the image has no transparency"));
@@ -262,17 +276,18 @@ main(int argc, char **argv) {
         usage(stderr);
     }
 
+    int32 output_length = strlen32(flatspec.output_filename);
     if (flatspec.out_color_mode == COLOR_BY_FILENAME
-        && strlen(flatspec.output_filename) > 4
-        && flatspec.output_filename[strlen(flatspec.output_filename) - 4]
-               == '.') {
+        && output_length > 4
+        && flatspec.output_filename[output_length - 4] == '.') {
         flatspec.out_color_mode = guess_color_mode(flatspec.output_filename);
     }
 
     /* If the output filename was not enough cue, see if we're running
      * through a symlink/hardlink that gives the required output format
      */
-    if (flatspec.out_color_mode == COLOR_BY_FILENAME && strlen(progname) > 3) {
+    if (flatspec.out_color_mode == COLOR_BY_FILENAME
+        && strlen32(progname) > 3) {
         flatspec.out_color_mode = guess_color_mode(progname);
     }
 
@@ -288,9 +303,9 @@ main(int argc, char **argv) {
     if (flatspec.process_in_memory) {
         Rgba **allPixels = flatten_all(&flatspec);
         analyse_colormode(&flatspec, allPixels, NULL);
-        shipoutWithCallback(&flatspec, allPixels, selectCallback());
+        shipoutWithCallback(&flatspec, allPixels, select_callback());
     } else {
-        flattenIncrementally(&flatspec, selectCallback());
+        flattenIncrementally(&flatspec, select_callback());
     }
     closeout(outfile, flatspec.output_filename);
     closeout(transfile, flatspec.transmap_filename);
