@@ -1,25 +1,8 @@
-/* Flattening selections function for xcftools
- *
- * This file was written by Henning Makholm <henning@makholm.net>
- * It is hereby in the public domain.
- *
- * In jurisdictions that do not recognise grants of copyright to the
- * public domain: I, the author and (presumably, in those jurisdictions)
- * copyright holder, hereby permit anyone to distribute and use this code,
- * in source code or binary form, with or without modifications. This
- * permission is world-wide and irrevocable.
- *
- * Of course, I will not be liable for any errors or shortcomings in the
- * code, since I give it away without asking any compenstations.
- *
- * If you use or distribute this code, I would appreciate receiving
- * credit for writing it, in whichever way you find proper and customary.
- */
+/* Public domain: see PUBLIC_DOMAIN_NOTICES.md (Henning Makholm). */
 
-#include "flatten.h"
+#include "cbase.h"
 #include "xcftools.h"
-#include <stdlib.h>
-#include <string.h>
+#include "flatten.h"
 
 void
 init_flatspec(FlattenSpec *spec) {
@@ -37,11 +20,11 @@ init_flatspec(FlattenSpec *spec) {
 
 void
 add_layer_request(FlattenSpec *spec, char *layer) {
-    spec->layers = realloc(spec->layers,
-                           sizeof(XcfLayer) * (1 + spec->numLayers));
-    if (spec->layers == NULL) {
-        FatalUnexpected(_("Out of memory"));
+    if (spec->numLayers == INT32_MAX) {
+        FatalGeneric(20, _("Too many requested layers"));
     }
+    spec->layers = realloc2(spec->layers, spec->numLayers,
+                            spec->numLayers + 1, SIZEOF(*spec->layers));
     spec->layers[spec->numLayers].name = layer;
     spec->layers[spec->numLayers].mode = (GimpLayerModeEffects)-1;
     spec->layers[spec->numLayers].opacity = 9999;
@@ -58,21 +41,6 @@ last_layer_spec(FlattenSpec *spec, char *option) {
                      option);
     }
     return spec->layers + (spec->numLayers - 1);
-}
-
-static int
-typeHasTransparency(GimpImageType type) {
-    switch (type) {
-    case GIMP_RGB_IMAGE:
-    case GIMP_GRAY_IMAGE:
-    case GIMP_INDEXED_IMAGE:
-        return 0;
-    case GIMP_RGBA_IMAGE:
-    case GIMP_GRAYA_IMAGE:
-    case GIMP_INDEXEDA_IMAGE:
-        return 1;
-    }
-    return 1;
 }
 
 static enum out_color_mode
@@ -147,7 +115,8 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
                     FatalGeneric(22, _("The image has no layer called '%s'"),
                                  spec->layers[i].name);
                 }
-                if (strcmp(spec->layers[i].name, XCF.layers[j].name) == 0) {
+                if (strequal((char *)spec->layers[i].name,
+                             (char *)XCF.layers[j].name)) {
                     break;
                 }
             }
@@ -222,8 +191,14 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
         if (first) {
             spec->window_mode = USE_CANVAS;
         } else {
-            spec->dim.width = spec->dim.c.r - spec->dim.c.l;
-            spec->dim.height = spec->dim.c.b - spec->dim.c.t;
+            int64 width = spec->dim.c.r - spec->dim.c.l;
+            int64 height = spec->dim.c.b - spec->dim.c.t;
+            if (width < 0 || height < 0
+                || width > UINT32_MAX || height > UINT32_MAX) {
+                FatalBadXCF("Layer bounds exceed supported dimensions");
+            }
+            spec->dim.width = (uint32)width;
+            spec->dim.height = (uint32)height;
         }
     }
     if (spec->window_mode != AUTOCROP) {
@@ -248,11 +223,14 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     /* See if there is a completely covering layer somewhere in the stack */
     /* Also check if partial transparency is possible */
     anyPartial = 0;
-    for (i = spec->numLayers; i--;) {
+    for (i = spec->numLayers; i > 0;) {
+        i -= 1;
         if (!spec->layers[i].isVisible) {
             continue;
         }
-        if (typeHasTransparency(spec->layers[i].type)) {
+        if ((spec->layers[i].type != GIMP_RGB_IMAGE
+            && spec->layers[i].type != GIMP_GRAY_IMAGE
+            && spec->layers[i].type != GIMP_INDEXED_IMAGE)) {
             if (spec->layers[i].mode == GIMP_NORMAL_MODE) {
                 anyPartial = 1;
             }
@@ -266,7 +244,8 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
              * transparency at all.
              */
             while (i) {
-                spec->layers[--i].isVisible = 0;
+                i -= 1;
+                spec->layers[i].isVisible = 0;
             }
             if (spec->default_pixel != FORCE_ALPHA_CHANNEL) {
                 spec->default_pixel = NEWALPHA(colormap[0], 255);
@@ -281,24 +260,26 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     }
 
     /* Initialize layers and print overview if we're verbose */
-    for (i = spec->numLayers; i--;) {
+    for (i = spec->numLayers; i > 0;) {
+        i -= 1;
         if (spec->layers[i].isVisible) {
             init_layer(&spec->layers[i]);
             if (verbose_flag) {
-                fprintf(stderr, "%dx%d%+lld%+lld %s %s",
-                        spec->layers[i].dim.width, spec->layers[i].dim.height,
-                        spec->layers[i].dim.c.l - spec->dim.c.l,
-                        spec->layers[i].dim.c.t - spec->dim.c.t,
-                        _(showGimpImageType(spec->layers[i].type)),
-                        _(showGimpLayerModeEffects(spec->layers[i].mode)));
+                XcfLayer *layer = &spec->layers[i];
+                int64 dx = layer->dim.c.l - spec->dim.c.l;
+                int64 dy = layer->dim.c.t - spec->dim.c.t;
+                fmt_fprintf(stderr, "%ux%u%+lld%+lld %s %s",
+                                    layer->dim.width, layer->dim.height,
+                                    dx, dy, _(showGimpImageType(layer->type)),
+                                    _(showGimpLayerModeEffects(layer->mode)));
                 if (spec->layers[i].opacity < 255) {
-                    fprintf(stderr, "/%02d%%",
-                            spec->layers[i].opacity * 100 / 255);
+                    fmt_fprintf(stderr, "/%02d%%",
+                                        spec->layers[i].opacity*100 / 255);
                 }
                 if (XCF.layers[i].hasMask) {
-                    fprintf(stderr, _("/mask"));
+                    fmt_fprintf(stderr, _("/mask"));
                 }
-                fprintf(stderr, " %s\n", spec->layers[i].name);
+                fmt_fprintf(stderr, " %s\n", spec->layers[i].name);
             }
         }
     }
@@ -365,7 +346,7 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
 
     for (y = 0; status && y < spec->dim.height; y += 1) {
         Rgba *row = allPixels[y];
-        if ((status & 3) != 0) {
+        if (status & 3) {
             /* We're still interested in color */
             for (x = 0; status && x < spec->dim.width; x += 1) {
                 if (NULLALPHA(row[x])) {
@@ -375,12 +356,13 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
                     if (!FULLALPHA(row[x])) {
                         status &= ~12;
                     }
-                    if (full == NEWALPHA(0, 255) || full == NEWALPHA(-1, 255))
-                        /* Black or white */;
-                    else if (degray_pixel(row[x]) != -1) {
-                        status &= ~2; /* gray */
-                    } else {
-                        status &= ~3; /* color */
+                    if (full != NEWALPHA(0, 255)
+                        && full != NEWALPHA(-1, 255)) {
+                        if (degray_pixel(row[x]) != -1) {
+                            status &= ~2; /* gray */
+                        } else {
+                            status &= ~3; /* color */
+                        }
                     }
                 }
             }
