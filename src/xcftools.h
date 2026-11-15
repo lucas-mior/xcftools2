@@ -164,7 +164,7 @@ void computeDimensions(TileDimensions *);
 typedef struct ConvertParams ConvertParams;
 
 typedef struct XcfTiles {
-    const ConvertParams *params;
+    ConvertParams *params;
     XcfPtr *tileptrs;
     XcfPtr hierarchy;
 } XcfTiles;

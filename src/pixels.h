@@ -67,7 +67,7 @@ void mk_scaletable(void);
 
 extern const Rgba graytable[256];
 extern Rgba colormap[256];
-extern unsigned colormap_length;
+extern uint32 colormap_length;
 void init_layer(XcfLayer *);
 void init_colormap();
 
