@@ -135,7 +135,7 @@ void xcfCheckspace(XcfPtr addr, int32 spaceafter, char *format, ...)
 XcfPtr xcf_offset(XcfPtr addr, int spaceafter);
 
 int xcf_next_prop(XcfPtr *master, XcfPtr *body);
-const char *xcf_string(XcfPtr ptr, XcfPtr *after);
+char *xcf_string(XcfPtr ptr, XcfPtr *after);
 
 /* These are hardcoded in the Gimp sources: */
 #define TILE_SHIFT 6
