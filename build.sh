@@ -491,8 +491,8 @@ build_program() {
     program_libs=$2
     shift 2
     build_tmp=$(mktemp "./bin/.$program.XXXXXXXX")
-    echo "Compiling $program"
-    # Compile in one invocation per program: no Make-like object cache.
+
+    trace_on
     $CC $CPPFLAGS $CFLAGS $PNG_CFLAGS $ZLIB_CFLAGS \
         -I "$project_dir/cbase" -I "$project_dir/src" -I "$project_dir" \
         -DCBASE_HOST_WARNINGS=1 -DTESTING_cbase=0 \
@@ -504,6 +504,7 @@ build_program() {
         "$project_dir/cbase/cbase.c" "$@" \
         -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
         $GETTEXT_LIBS $LIBS -lm
+    trace_off
     chmod 755 "$build_tmp"
     mv -f -- "$build_tmp" "bin/$program"
     build_tmp=
