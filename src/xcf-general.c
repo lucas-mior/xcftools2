@@ -45,7 +45,9 @@ xcf_offset(XcfPtr addr, int spaceafter) {
 int
 xcf_next_prop(XcfPtr *master, XcfPtr *body) {
     XcfPtr ptr;
-    uint32 length, total, minlength;
+    uint32 length;
+    uint32 total;
+    uint32 minlength;
     PropType type;
     ptr = *master;
     xcfCheckspace(ptr, 8, "(property header)");
@@ -66,7 +68,7 @@ xcf_next_prop(XcfPtr *master, XcfPtr *body) {
          * and ignores the length tag! Duplicate this so we too can read
          * the buggy XCF files.
          */
-        length = minlength = 4 + 3 * ncolors;
+        length = minlength = 4 + 3*ncolors;
         break;
     }
     case PROP_COMPRESSION:
@@ -89,16 +91,15 @@ xcf_next_prop(XcfPtr *master, XcfPtr *body) {
         break;
     }
     if (length < minlength) {
-        FatalBadXCF("Short %s property at %" PRIXPTR " (%" PRIu32 "<%" PRIu32
-                    ")",
-                    showPropType(type), ptr, length, minlength);
+        FatalBadXCF("Short %s property at %llX (%u<%u)",
+                    showPropType(type), (uint64)ptr, length, minlength);
     }
     *master = ptr + 8 + length;
     total = 8 + length + (type != PROP_END ? 8 : 0);
     if (total < length) { /* Check overwrap */
-        FatalBadXCF("Overlong property at %" PRIXPTR, ptr);
+        FatalBadXCF("Overlong property at %llX", (uint64)ptr);
     }
-    xcfCheckspace(ptr, total, "Overlong property at %" PRIXPTR, ptr);
+    xcfCheckspace(ptr, total, "Overlong property at %llX", (uint64)ptr);
     return type;
 }
 
