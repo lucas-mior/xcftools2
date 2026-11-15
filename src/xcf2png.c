@@ -107,11 +107,11 @@ init_output(void) {
         }
         break;
     case COLOR_INDEXED:
-        if (paletteSize == 2 && palette[0] == NEWALPHA(0, 255)
+        if (palette_size == 2 && palette[0] == NEWALPHA(0, 255)
             && palette[1] == NEWALPHA(-1, 255)) {
             color_type = PNG_COLOR_TYPE_GRAY;
             bit_depth = 1;
-        } else if (paletteSize == 2 && palette[0] == NEWALPHA(-1, 255)
+        } else if (palette_size == 2 && palette[0] == NEWALPHA(-1, 255)
                    && palette[1] == NEWALPHA(0, 255)) {
             color_type = PNG_COLOR_TYPE_GRAY;
             bit_depth = 1;
@@ -120,9 +120,9 @@ init_output(void) {
             unsigned i;
             int need_trans = flatspec.default_pixel == FORCE_ALPHA_CHANNEL;
             color_type = PNG_COLOR_TYPE_PALETTE;
-            pngpalette = xcfmalloc(paletteSize * sizeof(png_color));
-            ptrans = xcfmalloc(paletteSize);
-            for (i = 0; i < paletteSize; i++) {
+            pngpalette = xcfmalloc(palette_size * sizeof(png_color));
+            ptrans = xcfmalloc(palette_size);
+            for (i = 0; i < palette_size; i += 1) {
                 pngpalette[i].red = 255 & (palette[i] >> RED_SHIFT);
                 pngpalette[i].green = 255 & (palette[i] >> GREEN_SHIFT);
                 pngpalette[i].blue = 255 & (palette[i] >> BLUE_SHIFT);
@@ -134,11 +134,11 @@ init_output(void) {
                 xcffree(ptrans);
                 ptrans = NULL;
             }
-            if (paletteSize <= 2) {
+            if (palette_size <= 2) {
                 bit_depth = 1;
-            } else if (paletteSize <= 4) {
+            } else if (palette_size <= 4) {
                 bit_depth = 2;
-            } else if (paletteSize <= 16) {
+            } else if (palette_size <= 16) {
                 bit_depth = 4;
             } else {
                 bit_depth = 8;
@@ -149,7 +149,7 @@ init_output(void) {
         FatalUnexpected("This can't happen (unknown out_color_mode)");
     }
 
-    if (verboseFlag) {
+    if (verbose_flag) {
         fprintf(stderr, "Writing PNG: %s%s%s%s, %d bits",
                 color_type & PNG_COLOR_MASK_COLOR ? _("color") : _("grayscale"),
                 color_type & PNG_COLOR_MASK_PALETTE ? _("+palette") : "",
@@ -158,7 +158,7 @@ init_output(void) {
                                                             : "",
                 bit_depth);
         if (pngpalette) {
-            fprintf(stderr, _(" (%d colors)"), paletteSize);
+            fprintf(stderr, _(" (%d colors)"), palette_size);
         }
         fprintf(stderr, "\n");
     }
@@ -172,10 +172,10 @@ init_output(void) {
     }
 
     if (pngpalette) {
-        png_set_PLTE(libpng, libpng2, pngpalette, paletteSize);
+        png_set_PLTE(libpng, libpng2, pngpalette, palette_size);
     }
     if (ptrans) {
-        png_set_tRNS(libpng, libpng2, ptrans, paletteSize, NULL);
+        png_set_tRNS(libpng, libpng2, ptrans, palette_size, NULL);
     } else if (!pngpalette && NULLALPHA(flatspec.default_pixel)) {
         static png_color_16 trans;
         trans.gray = trans.red = 255 & (flatspec.default_pixel >> RED_SHIFT);
@@ -238,9 +238,9 @@ static void
 graying_callback(unsigned num, Rgba *pixels) {
     png_bytep fillptr = (uint8 *)pixels;
     unsigned i;
-    for (i = 0; i < num; i++) {
+    for (i = 0; i < num; i += 1) {
         Rgba pixel = pixels[i];
-        int g = degrayPixel(pixel);
+        int g = degray_pixel(pixel);
         if (g == -1) {
             FatalGeneric(
                 103,
@@ -254,8 +254,8 @@ graying_callback(unsigned num, Rgba *pixels) {
 
 static void
 optimistic_palette_callback(unsigned num, Rgba *pixels) {
-    unsigned prev_size = paletteSize;
-    if (!palettify_row(pixels, num) || paletteSize != prev_size) {
+    unsigned prev_size = palette_size;
+    if (!palettify_row(pixels, num) || palette_size != prev_size) {
         FatalUnexpected(
             "Oops! Somehow the precomputed palette does not suffice "
             "after all...");
@@ -266,10 +266,10 @@ optimistic_palette_callback(unsigned num, Rgba *pixels) {
 static enum out_color_mode
 guessIndexed(FlattenSpec *spec, Rgba *allPixels[]) {
     if (allPixels == NULL) {
-        if (spec->gimpish_indexed && colormapLength) {
+        if (spec->gimpish_indexed && colormap_length) {
             unsigned i;
             init_palette_hash();
-            for (i = 0; i < colormapLength; i++) {
+            for (i = 0; i < colormap_length; i += 1) {
                 lookup_or_intern(NEWALPHA(colormap[i], 255));
             }
             if (lookup_or_intern(
@@ -316,18 +316,18 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
     unsigned j;
     Rgba sofar;
 
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         freqtab[i] = 0;
     }
-    for (y = 0; y < height; y++) {
-        for (x = 0; x < width; x++) {
+    for (y = 0; y < height; y += 1) {
+        for (x = 0; x < width; x += 1) {
             if (pixels[y][x]) {
                 freqtab[255 & (pixels[y][x] >> RED_SHIFT)]++;
             }
         }
     }
     j = 0;
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         if (freqtab[i] == 0) {
             return ((Rgba)i << RED_SHIFT) + ((Rgba)i << GREEN_SHIFT)
                    + ((Rgba)i << BLUE_SHIFT) + ((Rgba)255 << ALPHA_SHIFT);
@@ -338,11 +338,11 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
     }
     sofar = ((Rgba)255 << ALPHA_SHIFT) + ((Rgba)j << RED_SHIFT);
 
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         freqtab[i] = 0;
     }
-    for (y = 0; y < height; y++) {
-        for (x = 0; x < width; x++) {
+    for (y = 0; y < height; y += 1) {
+        for (x = 0; x < width; x += 1) {
             if (((((Rgba)255 << ALPHA_SHIFT) + ((Rgba)255 << RED_SHIFT))
                  & pixels[y][x])
                 == sofar) {
@@ -351,7 +351,7 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
         }
     }
     j = 0;
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         if (freqtab[i] == 0) {
             return sofar + ((Rgba)i << GREEN_SHIFT);
         }
@@ -361,11 +361,11 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
     }
     sofar += (Rgba)j << GREEN_SHIFT;
 
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         freqtab[i] = 0;
     }
-    for (y = 0; y < height; y++) {
-        for (x = 0; x < width; x++) {
+    for (y = 0; y < height; y += 1) {
+        for (x = 0; x < width; x += 1) {
             if (((((Rgba)255 << ALPHA_SHIFT) + ((Rgba)255 << RED_SHIFT)
                   + ((Rgba)255 << GREEN_SHIFT))
                  & pixels[y][x])
@@ -374,7 +374,7 @@ findUnusedColor(Rgba *pixels[], unsigned width, unsigned height) {
             }
         }
     }
-    for (i = 0; i < 256; i++) {
+    for (i = 0; i < 256; i += 1) {
         if (freqtab[i] == 0) {
             return sofar + ((Rgba)i << BLUE_SHIFT);
         }
@@ -422,11 +422,11 @@ main(int argc, char **argv) {
 
     read_or_mmap_xcf(infile, unzipper);
     getBasicXcfInfo();
-    initColormap();
+    init_colormap();
 
     complete_flatspec(&flatspec, guessIndexed);
     if (flatspec.process_in_memory) {
-        Rgba **allPixels = flattenAll(&flatspec);
+        Rgba **allPixels = flatten_all(&flatspec);
 
         analyse_colormode(&flatspec, allPixels, guessIndexed);
 
@@ -439,12 +439,12 @@ main(int argc, char **argv) {
                                           flatspec.dim.height);
             if (unused
                 && (flatspec.out_color_mode == COLOR_RGB
-                    || degrayPixel(unused) >= 0)) {
+                    || degray_pixel(unused) >= 0)) {
                 unsigned x;
                 unsigned y;
                 unused = NEWALPHA(unused, 0);
-                for (y = 0; y < flatspec.dim.height; y++) {
-                    for (x = 0; x < flatspec.dim.width; x++) {
+                for (y = 0; y < flatspec.dim.height; y += 1) {
+                    for (x = 0; x < flatspec.dim.width; x += 1) {
                         if (allPixels[y][x] == 0) {
                             allPixels[y][x] = unused;
                         }

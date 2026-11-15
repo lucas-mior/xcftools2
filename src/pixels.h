@@ -67,11 +67,11 @@ void mk_scaletable(void);
 
 extern const Rgba graytable[256];
 extern Rgba colormap[256];
-extern unsigned colormapLength;
-void initLayer(XcfLayer *);
-void initColormap();
+extern unsigned colormap_length;
+void init_layer(XcfLayer *);
+void init_colormap();
 
-int degrayPixel(Rgba); /* returns -1 for non-gray pixels */
+int degray_pixel(Rgba); /* returns -1 for non-gray pixels */
 
 /* ******************************************************* */
 
@@ -109,22 +109,22 @@ typedef struct Tile {
 
 #define assertTileCompatibility(t1, t2) ASSERT((t1)->count == (t2)->count)
 
-Tile *newTile(Rect);
-Tile *forkTile(Tile *);
-void freeTile(Tile *);
+Tile *new_tile(Rect);
+Tile *fork_tile(Tile *);
+void free_tile(Tile *);
 #define invalidateSummary(tile, mask)                                          \
   do {                                                                         \
     ASSERT((tile)->refcount == 1);                                             \
     (tile)->summary &= mask;                                                   \
   } while (0)
-TileSummary tileSummary(Tile *) XCF_PURE;
+TileSummary tile_summary(Tile *) XCF_PURE;
 
-void fillTile(Tile *, Rgba);
+void fill_tile(Tile *, Rgba);
 
-/* applyMask() destructively changes tile,
- * applyMask() gets ownership of mask
+/* apply_mask() destructively changes tile,
+ * apply_mask() gets ownership of mask
  */
-void applyMask(Tile *tile, Tile *mask);
+void apply_mask(Tile *tile, Tile *mask);
 
 Tile *getLayerTile(XcfLayer *, Rect *);
 

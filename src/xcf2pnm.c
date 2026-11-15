@@ -55,7 +55,7 @@ start_writing(FILE **f, int version) {
         = {"(format zero)", "PBM-ascii", "PGM-ascii", "PPM-ascii",
            "PBM",           "PGM",       "PPM"};
 
-    if (verboseFlag) {
+    if (verbose_flag) {
         fprintf(stderr,
                 f == &outfile ? _("Writing converted image as %s\n")
                               : _("Writing transparency map as %s\n"),
@@ -82,7 +82,7 @@ put_pbm_row(FILE *file, unsigned num, Rgba *pixels, Rgba mask) {
     unsigned i;
     int bitsleft = 8;
     out = 0;
-    for (i = 0; i < num; i++) {
+    for (i = 0; i < num; i += 1) {
         out <<= 1;
         if ((pixels[i] & mask) == 0) {
             out++; /* 1 is black */
@@ -111,7 +111,7 @@ callback_common(unsigned num, Rgba *pixels) {
             if (transfile == NULL) {
                 start_writing(&transfile, 5);
             }
-            for (i = 0; i < num; i++) {
+            for (i = 0; i < num; i += 1) {
                 putc(ALPHA(pixels[i]), transfile);
             }
         } else {
@@ -125,7 +125,7 @@ callback_common(unsigned num, Rgba *pixels) {
         }
     } else if (ALPHA(flatspec.default_pixel) < 128) {
         unsigned i;
-        for (i = 0; i < num; i++) {
+        for (i = 0; i < num; i += 1) {
             if (!FULLALPHA(pixels[i])) {
                 FatalGeneric(100,
                              _("Transparency found, but -a option not given"));
@@ -141,7 +141,7 @@ ppm_callback(unsigned num, Rgba *pixels) {
     if (outfile == NULL) {
         start_writing(&outfile, 6);
     }
-    for (i = 0; i < num; i++) {
+    for (i = 0; i < num; i += 1) {
         putc((pixels[i] >> RED_SHIFT) & 0xFF, outfile);
         putc((pixels[i] >> GREEN_SHIFT) & 0xFF, outfile);
         putc((pixels[i] >> BLUE_SHIFT) & 0xFF, outfile);
@@ -155,8 +155,8 @@ pgm_callback(unsigned num, Rgba *pixels) {
     if (outfile == NULL) {
         start_writing(&outfile, 5);
     }
-    for (i = 0; i < num; i++) {
-        int gray = degrayPixel(pixels[i]);
+    for (i = 0; i < num; i += 1) {
+        int gray = degray_pixel(pixels[i]);
         if (gray == -1) {
             FatalGeneric(
                 103,
@@ -282,11 +282,11 @@ main(int argc, char **argv) {
 
     read_or_mmap_xcf(infile, unzipper);
     getBasicXcfInfo();
-    initColormap();
+    init_colormap();
 
     complete_flatspec(&flatspec, NULL);
     if (flatspec.process_in_memory) {
-        Rgba **allPixels = flattenAll(&flatspec);
+        Rgba **allPixels = flatten_all(&flatspec);
         analyse_colormode(&flatspec, allPixels, NULL);
         shipoutWithCallback(&flatspec, allPixels, selectCallback());
     } else {

@@ -26,10 +26,10 @@
 #include <zlib.h>
 
 Rgba colormap[256];
-unsigned colormapLength = 0;
+unsigned colormap_length = 0;
 
 int
-degrayPixel(Rgba pixel) {
+degray_pixel(Rgba pixel) {
     if (((pixel >> RED_SHIFT) & 255) == ((pixel >> GREEN_SHIFT) & 255)
         && ((pixel >> RED_SHIFT) & 255) == ((pixel >> BLUE_SHIFT) & 255)) {
         return (pixel >> RED_SHIFT) & 255;
@@ -86,10 +86,10 @@ initTileDirectory(TileDimensions *dim, XcfTiles *tiles, const char *type) {
         /* A layer mask is a channel.
          * Skip a name and a property list.
          */
-        xcfString(ptr, &ptr);
-        while (xcfNextprop(&ptr, &data) != PROP_END)
+        xcf_string(ptr, &ptr);
+        while (xcf_next_prop(&ptr, &data) != PROP_END)
             ;
-        ptr = xcfOffset(ptr, 4 * 4);
+        ptr = xcf_offset(ptr, 4 * 4);
         if ((ptr = tileDirectoryOneLevel(dim, ptr)) == 0) {
             return;
         }
@@ -103,7 +103,7 @@ initTileDirectory(TileDimensions *dim, XcfTiles *tiles, const char *type) {
         FatalBadXCF("%" PRIu32 " bytes per pixel for %s drawable", xcfL(ptr),
                     type);
     }
-    ptr = xcfOffset(ptr + 4, 3 * 4);
+    ptr = xcf_offset(ptr + 4, 3 * 4);
     if ((ptr = tileDirectoryOneLevel(dim, ptr)) == 0) {
         return;
     }
@@ -125,14 +125,14 @@ initTileDirectory(TileDimensions *dim, XcfTiles *tiles, const char *type) {
     {
         unsigned i;
         tiles->tileptrs = xcfmalloc(dim->ntiles * sizeof(XcfPtr));
-        for (i = 0; i < dim->ntiles; i++) {
+        for (i = 0; i < dim->ntiles; i += 1) {
             tiles->tileptrs[i] = xcfP(ptr + i * xcfPsz);
         }
     }
 }
 
 void
-initLayer(XcfLayer *layer) {
+init_layer(XcfLayer *layer) {
     if (layer->dim.ntiles == 0
         || (layer->pixels.hierarchy == 0 && layer->mask.hierarchy == 0)) {
         return;
@@ -160,10 +160,10 @@ initLayer(XcfLayer *layer) {
 static void copyStraightPixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
                                const ConvertParams *params);
 void
-initColormap(void) {
+init_colormap(void) {
     uint32 ncolors;
     if (XCF.colormapptr == 0) {
-        colormapLength = 0;
+        colormap_length = 0;
         return;
     }
     ncolors = xcfL(XCF.colormapptr);
@@ -172,12 +172,12 @@ initColormap(void) {
     }
     copyStraightPixels(colormap, ncolors, XCF.colormapptr + 4,
                        &convertColormap);
-    colormapLength = ncolors;
+    colormap_length = ncolors;
 #if defined(xDEBUG)
     {
         unsigned j;
         fprintf(stderr, "Colormap decoding OK\n");
-        for (j = 0; j < ncolors; j++) {
+        for (j = 0; j < ncolors; j += 1) {
             if (j % 8 == 0) {
                 fprintf(stderr, "\n");
             }
@@ -191,7 +191,7 @@ initColormap(void) {
 /* ****************************************************************** */
 
 Tile *
-newTile(Rect r) {
+new_tile(Rect r) {
     unsigned npixels = (unsigned)(r.b - r.t) * (unsigned)(r.r - r.l);
     Tile *data
         = xcfmalloc(sizeof(Tile)
@@ -203,7 +203,7 @@ newTile(Rect r) {
 }
 
 Tile *
-forkTile(Tile *tile) {
+fork_tile(Tile *tile) {
     if (++tile->refcount <= 0) {
         FatalUnsupportedXCF(_("Unbelievably many layers?\n"
                               "More likely to be a bug in %s"),
@@ -213,21 +213,21 @@ forkTile(Tile *tile) {
 }
 
 void
-freeTile(Tile *tile) {
+free_tile(Tile *tile) {
     if (--tile->refcount == 0) {
         xcffree(tile);
     }
 }
 
 TileSummary
-tileSummary(Tile *tile) {
+tile_summary(Tile *tile) {
     unsigned i;
     TileSummary summary;
     if ((tile->summary & TILESUMMARY_UPTODATE) != 0) {
         return tile->summary;
     }
     summary = TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
-    for (i = 0; summary && i < tile->count; i++) {
+    for (i = 0; summary && i < tile->count; i += 1) {
         if (FULLALPHA(tile->pixels[i])) {
             summary &= ~TILESUMMARY_ALLNULL;
         } else if (NULLALPHA(tile->pixels[i])) {
@@ -242,9 +242,9 @@ tileSummary(Tile *tile) {
 }
 
 void
-fillTile(Tile *tile, Rgba data) {
+fill_tile(Tile *tile, Rgba data) {
     unsigned i;
-    for (i = 0; i < tile->count; i++) {
+    for (i = 0; i < tile->count; i += 1) {
         tile->pixels[i] = data;
     }
     if (FULLALPHA(data)) {
@@ -269,7 +269,7 @@ copyDecodedPixels(Rgba *dest, unsigned npixels, uint8 *bp,
     while (npixels--) {
         Rgba pixel = base_pixel;
         unsigned i;
-        for (i = 0; i < bpp; i++) {
+        for (i = 0; i < bpp; i += 1) {
             if (params->shift[i] < 0) {
                 pixel += lookup[*bp++];
             } else {
@@ -379,7 +379,7 @@ copyRLEpixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
         dest[j] = base_pixel;
     }
 
-    for (i = 0; i < (unsigned)params->bpp; i++) {
+    for (i = 0; i < (unsigned)params->bpp; i += 1) {
         int shift = params->shift[i];
         if (shift < 0) {
             shift = 0;
@@ -425,7 +425,7 @@ copyRLEpixels(Rgba *dest, unsigned npixels, XcfPtr ptr,
 #if defined(xDEBUG)
     fprintf(stderr, "RLE decoding OK at %" PRIXPTR "\n", ptr);
     /*
-    for( j = 0 ; j < npixels ; j++ ) {
+    for( j = 0 ; j < npixels ; j += 1 ) {
       if( j % 8 == 0 ) fprintf(stderr,"\n");
       fprintf(stderr," %8x",dest[j]);
     }
@@ -460,11 +460,11 @@ copyTilePixels(Tile *dest, XcfPtr ptr, const ConvertParams *params) {
 
 static Tile *
 getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
-    Tile *tile = newTile(want);
+    Tile *tile = new_tile(want);
 
     assert(want.l < want.r && want.t < want.b);
     if (tiles->tileptrs == 0) {
-        fillTile(tile, 0);
+        fill_tile(tile, 0);
         return tile;
     }
 
@@ -516,7 +516,7 @@ getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
             if (want.b > dim->c.b) {
                 want.b = dim->c.b;
             }
-            fillTile(tile, 0);
+            fill_tile(tile, 0);
         } else {
             tile->summary = -1; /* I.e. whatever the jigsaw pieces say */
         }
@@ -556,8 +556,8 @@ getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
                     copyTilePixels(&tmptile,
                                    tiles->tileptrs[tx + ty * dim->tilesx],
                                    tiles->params);
-                    for (i = 0; i < lnum; i++) {
-                        for (j = 0; j < cnum; j++) {
+                    for (i = 0; i < lnum; i += 1) {
+                        for (j = 0; j < cnum; j += 1) {
                             pixhoriz[i * width + j]
                                 = tmptile.pixels[(i + lstart) * dwidth
                                                  + (j + cstart)];
@@ -572,18 +572,18 @@ getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
 }
 
 void
-applyMask(Tile *tile, Tile *mask) {
+apply_mask(Tile *tile, Tile *mask) {
     unsigned i;
     assertTileCompatibility(tile, mask);
     assert(tile->count == mask->count);
     INIT_SCALETABLE_IF(1);
     invalidateSummary(tile, 0);
-    for (i = 0; i < tile->count; i++) {
+    for (i = 0; i < tile->count; i += 1) {
         tile->pixels[i] = NEWALPHA(
             tile->pixels[i],
             scaletable[mask->pixels[i] >> ALPHA_SHIFT][ALPHA(tile->pixels[i])]);
     }
-    freeTile(mask);
+    free_tile(mask);
 }
 
 Tile *
@@ -596,8 +596,8 @@ getLayerTile(XcfLayer *layer, Rect *where) {
 #endif
 
     if (disjointRects(*where, layer->dim.c) || layer->opacity == 0) {
-        data = newTile(*where);
-        fillTile(data, 0);
+        data = new_tile(*where);
+        fill_tile(data, 0);
         return data;
     }
 
@@ -608,7 +608,7 @@ getLayerTile(XcfLayer *layer, Rect *where) {
     if (layer->hasMask) {
         Tile *mask
             = getMaskOrLayerTile(&layer->dim, &layer->mask, *where);
-        applyMask(data, mask);
+        apply_mask(data, mask);
     }
     if (layer->opacity < 255) {
         const uint8 *ourtable;
@@ -616,7 +616,7 @@ getLayerTile(XcfLayer *layer, Rect *where) {
         invalidateSummary(data, ~(TILESUMMARY_CRISP | TILESUMMARY_ALLFULL));
         INIT_SCALETABLE_IF(1);
         ourtable = scaletable[layer->opacity];
-        for (i = 0; i < data->count; i++) {
+        for (i = 0; i < data->count; i += 1) {
             data->pixels[i]
                 = NEWALPHA(data->pixels[i], ourtable[ALPHA(data->pixels[i])]);
         }

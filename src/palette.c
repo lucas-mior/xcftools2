@@ -31,7 +31,7 @@
  * 0x00, 0x11, 0x22, ..., 0xDD, 0xEE, 0xFF.
  */
 
-unsigned paletteSize;
+unsigned palette_size;
 Rgba palette[MAX_PALETTE];
 static int masterhash[HASH_SIZE];
 static int bucketlinks[MAX_PALETTE];
@@ -39,13 +39,13 @@ static int bucketlinks[MAX_PALETTE];
 void
 init_palette_hash(void) {
     unsigned i;
-    for (i = 0; i < HASH_SIZE; i++) {
+    for (i = 0; i < HASH_SIZE; i += 1) {
         masterhash[i] = -1;
     }
-    for (i = 0; i < MAX_PALETTE; i++) {
+    for (i = 0; i < MAX_PALETTE; i += 1) {
         bucketlinks[i] = -1;
     }
-    paletteSize = 0;
+    palette_size = 0;
 }
 
 inline int
@@ -58,15 +58,15 @@ lookup_or_intern(Rgba color) {
         target = &bucketlinks[*target];
     }
 #if 0
-  fprintf(stderr,"Palette[%u] = %08x (%u --> %d)\n",paletteSize,color,
+  fprintf(stderr,"Palette[%u] = %08x (%u --> %d)\n",palette_size,color,
           color % HASH_SIZE, *target);
 #endif
-    if (paletteSize >= MAX_PALETTE) {
+    if (palette_size >= MAX_PALETTE) {
         return -1;
     }
-    *target = paletteSize;
-    palette[paletteSize] = color;
-    return paletteSize++;
+    *target = palette_size;
+    palette[palette_size] = color;
+    return palette_size++;
 }
 
 static inline void
@@ -83,7 +83,7 @@ palettify_row(Rgba *row, unsigned ncols) {
     PaletteIndex *newrow = (PaletteIndex *)row;
     assert(sizeof(PaletteIndex) <= sizeof(Rgba));
     unsigned i;
-    for (i = 0; i < ncols; i++) {
+    for (i = 0; i < ncols; i += 1) {
         int j = lookup_or_intern(row[i]);
         if (j < 0) {
             unpalettify_row(row, i);
@@ -97,7 +97,7 @@ palettify_row(Rgba *row, unsigned ncols) {
 int
 palettify_rows(Rgba *rows[], unsigned ncols, unsigned nlines) {
     unsigned i;
-    for (i = 0; i < nlines; i++) {
+    for (i = 0; i < nlines; i += 1) {
         if (!palettify_row(rows[i], ncols)) {
             while (i--) {
                 unpalettify_row(rows[i], ncols);

@@ -55,7 +55,7 @@ printLayerPath(unsigned layerIndex, const char *pathSeparator) {
         return;
     }
 
-    for (i = layerIndex + 1; i < (unsigned)XCF.numLayers; i++) {
+    for (i = layerIndex + 1; i < (unsigned)XCF.numLayers; i += 1) {
         if (XCF.layers[i].pathLength == depth - 1) {
             break;
         }

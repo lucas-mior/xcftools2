@@ -36,7 +36,7 @@ exit(0);
 OPTION('v',--verbose,show progress messages,
        (Print progress messages about the conversion to standard error.
         ));
-verboseFlag = 1 ;
+verbose_flag = 1 ;
 break ;
 
 OPTION('j',--bzip,input is bzip2 compressed,
@@ -364,7 +364,7 @@ OPTION(300,--mode,(mode) set layer mode,
 #if defined(ENABLE_NLS)
  found_localized:
 #endif
-  lastlayerspec(&flatspec,"--mode")->mode = m ;
+  last_layer_spec(&flatspec,"--mode")->mode = m ;
   break ;
 }
 
@@ -378,7 +378,7 @@ OPTION(301,--percent,(n) set opacity in percent,
   sscanf(optarg,"%u%n",&pct,&n) ;
   if( n <= 0 || (size_t)n != strlen(optarg) || pct > 100 )
     FatalGeneric(20,_("The argument to --percent is not a percentage"));
-  lastlayerspec(&flatspec,"--percent")->opacity = pct * 255 / 100 ;
+  last_layer_spec(&flatspec,"--percent")->opacity = pct * 255 / 100 ;
   break ;
 }
 
@@ -392,20 +392,20 @@ OPTION(302,--opacity,(n) set opacity in 1/255 units,
   if( n <= 0 || (size_t)n != strlen(optarg) || alpha > 255 )
     FatalGeneric(20,_("The argument to --opacity is not a number "
                      "between 0 and 255"));
-  lastlayerspec(&flatspec,"--percent")->opacity = alpha ;
+  last_layer_spec(&flatspec,"--percent")->opacity = alpha ;
   break ;
 }
 
 OPTION(303,--mask,enable layer mask,
        (Enable the layer mask.
         ));
-lastlayerspec(&flatspec,"--mask")->hasMask = 1 ;
+last_layer_spec(&flatspec,"--mask")->hasMask = 1 ;
 break ;
 
 OPTION(304,--nomask,disable layer mask,
        (Disable the layer mask.
         ));
-lastlayerspec(&flatspec,"--nomask")->hasMask = 0 ;
+last_layer_spec(&flatspec,"--nomask")->hasMask = 0 ;
 break ;
 
 #endif /* XCF2FOO */

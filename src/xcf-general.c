@@ -32,9 +32,9 @@ XcfPtr xcf_length;
 int use_utf8 = 0;
 
 XcfPtr
-xcfOffset(XcfPtr addr, int spaceafter) {
+xcf_offset(XcfPtr addr, int spaceafter) {
     XcfPtr apparent;
-    xcfCheckspace(addr, xcfPsz, "(xcfOffset)");
+    xcfCheckspace(addr, xcfPsz, "(xcf_offset)");
     apparent = xcfP(addr);
     xcfCheckspace(apparent, spaceafter,
                   "Too large offset (%" PRIXPTR ") at position %" PRIXPTR,
@@ -43,7 +43,7 @@ xcfOffset(XcfPtr addr, int spaceafter) {
 }
 
 int
-xcfNextprop(XcfPtr *master, XcfPtr *body) {
+xcf_next_prop(XcfPtr *master, XcfPtr *body) {
     XcfPtr ptr;
     uint32 length, total, minlength;
     PropType type;
@@ -103,7 +103,7 @@ xcfNextprop(XcfPtr *master, XcfPtr *body) {
 }
 
 const char *
-xcfString(XcfPtr ptr, XcfPtr *after) {
+xcf_string(XcfPtr ptr, XcfPtr *after) {
     uint32 length;
     unsigned i;
     ICONV_CONST char *utf8master;
@@ -128,7 +128,7 @@ xcfString(XcfPtr ptr, XcfPtr *after) {
     /* We assume that the local character set includes ASCII...
      * Check if conversion is needed at all
      */
-    for (i = 0;; i++) {
+    for (i = 0;; i += 1) {
         if (i == length) {
             return utf8master; /* Only ASCII after all */
         }
@@ -280,7 +280,7 @@ getBasicXcfInfo(void) {
         fprintf(stderr, _("Warning: XCF non-unorm8-gamma pixels format not "
                           "supported (trying anyway...)\n"));
     }
-    while ((type = xcfNextprop(&ptr, &data)) != PROP_END) {
+    while ((type = xcf_next_prop(&ptr, &data)) != PROP_END) {
         switch (type) {
         case PROP_COLORMAP:
             XCF.colormapptr = data;
@@ -295,11 +295,11 @@ getBasicXcfInfo(void) {
     }
 
     layerfile = ptr;
-    for (XCF.numLayers = 0; xcfOffset(ptr, 8 * 4);
+    for (XCF.numLayers = 0; xcf_offset(ptr, 8 * 4);
          XCF.numLayers++, ptr += xcfPsz)
         ;
     XCF.layers = xcfmalloc(XCF.numLayers * sizeof(XcfLayer));
-    for (i = 0; i < XCF.numLayers; i++) {
+    for (i = 0; i < XCF.numLayers; i += 1) {
         XcfLayer *L = XCF.layers + i;
         ptr = xcfP(layerfile + xcfPsz * (XCF.numLayers - 1 - i));
 
@@ -313,14 +313,14 @@ getBasicXcfInfo(void) {
         ptr += 4;
         L->type = xcfL(ptr);
         ptr += 4;
-        L->name = xcfString(ptr, &ptr);
+        L->name = xcf_string(ptr, &ptr);
         L->propptr = ptr;
 
         L->isGroup = 0;
         L->pathLength = 0;
         L->path = NULL;
 
-        while ((type = xcfNextprop(&ptr, &data)) != PROP_END) {
+        while ((type = xcf_next_prop(&ptr, &data)) != PROP_END) {
             switch (type) {
             case PROP_OPACITY:
                 L->opacity = xcfL(data);
@@ -354,7 +354,7 @@ getBasicXcfInfo(void) {
 
                     L->path = xcfmalloc(L->pathLength * sizeof(unsigned));
 
-                    for (j = 0; j != L->pathLength; j++) {
+                    for (j = 0; j != L->pathLength; j += 1) {
                         *(L->path + j) = (unsigned)xcfL(data + 4 * j);
                     }
                 }
@@ -366,9 +366,9 @@ getBasicXcfInfo(void) {
         }
         xcfCheckspace(ptr, 2 * xcfPsz, "(end of layer %s)", L->name);
         L->pixels.tileptrs = 0;
-        L->pixels.hierarchy = xcfOffset(ptr, 4 * 3 + xcfPsz * 2);
+        L->pixels.hierarchy = xcf_offset(ptr, 4 * 3 + xcfPsz * 2);
         L->mask.tileptrs = 0;
-        L->mask.hierarchy = xcfOffset(ptr + xcfPsz, 4 * 3 + xcfPsz * 2);
+        L->mask.hierarchy = xcf_offset(ptr + xcfPsz, 4 * 3 + xcfPsz * 2);
 
         computeDimensions(&L->dim);
     }

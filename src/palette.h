@@ -25,7 +25,7 @@
 
 #define MAX_PALETTE 256
 extern Rgba palette[MAX_PALETTE];
-extern unsigned paletteSize;
+extern unsigned palette_size;
 
 typedef uint8 PaletteIndex;
 

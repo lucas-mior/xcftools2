@@ -86,18 +86,18 @@ merge_normal(Tile *bot, Tile *top) {
     /* See if there is an easy winner */
     if ((bot->summary & TILESUMMARY_ALLNULL)
         || (top->summary & TILESUMMARY_ALLFULL)) {
-        freeTile(bot);
+        free_tile(bot);
         return top;
     }
     if (top->summary & TILESUMMARY_ALLNULL) {
-        freeTile(top);
+        free_tile(top);
         return bot;
     }
 
     /* Try hard to make top win */
-    for (i = 0;; i++) {
+    for (i = 0;; i += 1) {
         if (i == top->count) {
-            freeTile(bot);
+            free_tile(bot);
             return top;
         }
         if (!(NULLALPHA(bot->pixels[i]) || FULLALPHA(top->pixels[i]))) {
@@ -111,7 +111,7 @@ merge_normal(Tile *bot, Tile *top) {
     if ((top->summary & TILESUMMARY_ALLNULL) == 0) {
         unsigned i;
         invalidateSummary(bot, 0);
-        for (i = 0; i < top->count; i++) {
+        for (i = 0; i < top->count; i += 1) {
             if (!NULLALPHA(top->pixels[i])) {
                 if (FULLALPHA(top->pixels[i]) || NULLALPHA(bot->pixels[i])) {
                     bot->pixels[i] = top->pixels[i];
@@ -122,7 +122,7 @@ merge_normal(Tile *bot, Tile *top) {
             }
         }
     }
-    freeTile(top);
+    free_tile(top);
     return bot;
 }
 
@@ -277,7 +277,7 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
 
     INIT_SCALETABLE_IF(1);
 
-    for (i = 0; i < top->count; i++) {
+    for (i = 0; i < top->count; i += 1) {
         uint32 RED, GREEN, BLUE;
         if (NULLALPHA(bot->pixels[i]) || NULLALPHA(top->pixels[i])) {
             continue;
@@ -459,7 +459,7 @@ dissolveTile(Tile *tile) {
     }
     summary = TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL
               + TILESUMMARY_CRISP;
-    for (i = 0; i < tile->count; i++) {
+    for (i = 0; i < tile->count; i += 1) {
         if (FULLALPHA(tile->pixels[i])) {
             summary &= ~TILESUMMARY_ALLNULL;
         } else if (NULLALPHA(tile->pixels[i])) {
@@ -485,7 +485,7 @@ roundAlpha(Tile *tile) {
     }
     summary = TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL
               + TILESUMMARY_CRISP;
-    for (i = 0; i < tile->count; i++) {
+    for (i = 0; i < tile->count; i += 1) {
         if (ALPHA(tile->pixels[i]) >= 128) {
             tile->pixels[i] |= 255 << ALPHA_SHIFT;
             summary &= ~TILESUMMARY_ALLNULL;
@@ -505,7 +505,7 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
     Tile *tile;
 
     while (nlayers--) {
-        if (tileSummary(top) & TILESUMMARY_ALLFULL) {
+        if (tile_summary(top) & TILESUMMARY_ALLFULL) {
             return top;
         }
         if (!spec->layers[nlayers].isVisible) {
@@ -536,7 +536,7 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
             if (!(top->summary & TILESUMMARY_ALLNULL)) {
                 Rgba tile_or = 0;
                 invalidateSummary(tile, 0);
-                for (i = 0; i < top->count; i++) {
+                for (i = 0; i < top->count; i += 1) {
                     if (FULLALPHA(top->pixels[i])) {
                         tile->pixels[i] = 0;
                     } else {
@@ -547,17 +547,17 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
                  * anyway, forget it anyway.
                  */
                 if (ALPHA(tile_or) == 0) {
-                    freeTile(tile);
+                    free_tile(tile);
                     break; /* from the switch, which will continue the while */
                 }
             }
             /* Create a dummy top for the layers below this */
             if (top->summary & TILESUMMARY_CRISP) {
-                above = forkTile(top);
+                above = fork_tile(top);
             } else {
                 TileSummary summary = TILESUMMARY_ALLNULL;
-                above = newTile(*where);
-                for (i = 0; i < top->count; i++) {
+                above = new_tile(*where);
+                for (i = 0; i < top->count; i += 1) {
                     if (FULLALPHA(top->pixels[i])) {
                         above->pixels[i] = -1;
                         summary = 0;
@@ -575,11 +575,11 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
                  * THROUGH 'above', which in turn means that none of all
                  * this is visible after all. So just free it and return 'top'.
                  */
-                freeTile(below);
+                free_tile(below);
                 return top;
             }
             merge_exotic(below, tile, spec->layers[nlayers].mode);
-            freeTile(tile);
+            free_tile(tile);
             top = merge_normal(below, top);
             return top;
         }
@@ -592,13 +592,13 @@ static void
 addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
     unsigned i;
 
-    if (tileSummary(tile) & TILESUMMARY_ALLFULL) {
+    if (tile_summary(tile) & TILESUMMARY_ALLFULL) {
         return;
     }
 
     switch (spec->partial_transparency_mode) {
     case FORBID_PARTIAL_TRANSPARENCY:
-        if (!(tileSummary(tile) & TILESUMMARY_CRISP)) {
+        if (!(tile_summary(tile) & TILESUMMARY_CRISP)) {
             FatalGeneric(102,
                          _("Flattened image has partially transparent pixels"));
         }
@@ -613,7 +613,7 @@ addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
 
     if (spec->default_pixel == CHECKERED_BACKGROUND) {
         INIT_SCALETABLE_IF(!(tile->summary & TILESUMMARY_CRISP));
-        for (i = 0; i < tile->count; i++) {
+        for (i = 0; i < tile->count; i += 1) {
             if (!FULLALPHA(tile->pixels[i])) {
                 Rgba fillwith = ((i / ncols) ^ (i % ncols)) & 8 ? 0x66 : 0x99;
                 fillwith = graytable[fillwith] + (255 << ALPHA_SHIFT);
@@ -631,11 +631,11 @@ addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
     if (!FULLALPHA(spec->default_pixel)) {
         return;
     }
-    if (tileSummary(tile) & TILESUMMARY_ALLNULL) {
-        fillTile(tile, spec->default_pixel);
+    if (tile_summary(tile) & TILESUMMARY_ALLNULL) {
+        fill_tile(tile, spec->default_pixel);
     } else {
         INIT_SCALETABLE_IF(!(tile->summary & TILESUMMARY_CRISP));
-        for (i = 0; i < tile->count; i++) {
+        for (i = 0; i < tile->count; i += 1) {
             if (NULLALPHA(tile->pixels[i])) {
                 tile->pixels[i] = spec->default_pixel;
             } else if (FULLALPHA(tile->pixels[i]))
@@ -663,7 +663,7 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
     static Tile toptile;
 
     toptile.count = TILE_HEIGHT * TILE_WIDTH;
-    fillTile(&toptile, 0);
+    fill_tile(&toptile, 0);
 
     for (where.t = spec->dim.c.t; where.t < spec->dim.c.b; where.t = where.b) {
         where.b = TILE_TOP(where.t) + TILE_HEIGHT;
@@ -671,7 +671,7 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
             where.b = spec->dim.c.b;
         }
         nrows = where.b - where.t;
-        for (y = 0; y < nrows; y++) {
+        for (y = 0; y < nrows; y += 1) {
             rows[y] = xcfmalloc(4 * (spec->dim.c.r - spec->dim.c.l));
         }
 
@@ -692,23 +692,23 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
             toptile.refcount--; /* addBackground may change destructively */
             addBackground(spec, tile, ncols);
 
-            for (i = 0; i < tile->count; i++) {
+            for (i = 0; i < tile->count; i += 1) {
                 if (NULLALPHA(tile->pixels[i])) {
                     tile->pixels[i] = 0;
                 }
             }
-            for (y = 0; y < nrows; y++) {
+            for (y = 0; y < nrows; y += 1) {
                 memcpy(rows[y] + (where.l - spec->dim.c.l),
                        tile->pixels + y * ncols, ncols * 4);
             }
 
             if (tile == &toptile) {
-                fillTile(&toptile, 0);
+                fill_tile(&toptile, 0);
             } else {
-                freeTile(tile);
+                free_tile(tile);
             }
         }
-        for (y = 0; y < nrows; y++) {
+        for (y = 0; y < nrows; y += 1) {
             callback(spec->dim.width, rows[y]);
         }
     }
@@ -723,14 +723,14 @@ collector(unsigned num, Rgba *row) {
 }
 
 Rgba **
-flattenAll(FlattenSpec *spec) {
+flatten_all(FlattenSpec *spec) {
     Rgba **rows = xcfmalloc(spec->dim.height * sizeof(Rgba *));
-    if (verboseFlag) {
+    if (verbose_flag) {
         fprintf(stderr, _("Flattening image ..."));
     }
     collectPointer = rows;
     flattenIncrementally(spec, collector);
-    if (verboseFlag) {
+    if (verbose_flag) {
         fprintf(stderr, "\n");
     }
     return rows;
@@ -739,7 +739,7 @@ flattenAll(FlattenSpec *spec) {
 void
 shipoutWithCallback(FlattenSpec *spec, Rgba **pixels, LineCallback callback) {
     unsigned i;
-    for (i = 0; i < spec->dim.height; i++) {
+    for (i = 0; i < spec->dim.height; i += 1) {
         callback(spec->dim.width, pixels[i]);
     }
     xcffree(pixels);

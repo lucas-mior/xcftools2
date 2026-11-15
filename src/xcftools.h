@@ -92,7 +92,7 @@ void free_or_close_xcf(void);
 /* utils.c */
 
 extern const char *progname;
-extern int verboseFlag;
+extern int verbose_flag;
 
 void *xcfmalloc(size_t size);
 void xcffree(void *);
@@ -132,10 +132,10 @@ extern int use_utf8;
 
 void xcfCheckspace(XcfPtr addr, int spaceafter, const char *format, ...)
     ATTR_PRINTF(3, 4);
-XcfPtr xcfOffset(XcfPtr addr, int spaceafter);
+XcfPtr xcf_offset(XcfPtr addr, int spaceafter);
 
-int xcfNextprop(XcfPtr *master, XcfPtr *body);
-const char *xcfString(XcfPtr ptr, XcfPtr *after);
+int xcf_next_prop(XcfPtr *master, XcfPtr *body);
+const char *xcf_string(XcfPtr ptr, XcfPtr *after);
 
 /* These are hardcoded in the Gimp sources: */
 #define TILE_SHIFT 6

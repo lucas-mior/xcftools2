@@ -23,7 +23,7 @@
 #include <string.h>
 
 const char *progname = "$0";
-int verboseFlag = 0;
+int verbose_flag = 0;
 
 static noreturn void
 vFatalGeneric(int status, const char *format, va_list args) {

@@ -63,7 +63,7 @@ typedef struct FlattenSpec {
 void init_flatspec(FlattenSpec *);
 
 void add_layer_request(FlattenSpec *, char *name);
-XcfLayer *lastlayerspec(FlattenSpec *, char *option);
+XcfLayer *last_layer_spec(FlattenSpec *, char *option);
 
 typedef enum out_color_mode (*ColorGuesser)(FlattenSpec *, Rgba **);
 
@@ -75,7 +75,7 @@ void analyse_colormode(FlattenSpec *, Rgba **allPixels, ColorGuesser);
 
 typedef void (*LineCallback)(unsigned num, Rgba *pixels);
 void flattenIncrementally(FlattenSpec *, LineCallback);
-Rgba **flattenAll(FlattenSpec *);
+Rgba **flatten_all(FlattenSpec *);
 void shipoutWithCallback(FlattenSpec *, Rgba **pixels, LineCallback);
 
 #endif /* FLATTEN_H */

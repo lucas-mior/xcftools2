@@ -50,7 +50,7 @@ add_layer_request(FlattenSpec *spec, char *layer) {
 }
 
 XcfLayer *
-lastlayerspec(FlattenSpec *spec, char *option) {
+last_layer_spec(FlattenSpec *spec, char *option) {
     if (spec->numLayers == 0) {
         FatalGeneric(20,
                      _("The %s option must follow a layer name on the "
@@ -84,7 +84,7 @@ color_by_layers(FlattenSpec *spec) {
     if (spec->default_pixel == CHECKERED_BACKGROUND) {
         grayish = COLOR_GRAY;
     } else {
-        int degrayed = degrayPixel(spec->default_pixel);
+        int degrayed = degray_pixel(spec->default_pixel);
         if (degrayed < 0) {
             return COLOR_RGB;
         } else if (spec->gimpish_indexed
@@ -94,11 +94,11 @@ color_by_layers(FlattenSpec *spec) {
             grayish = COLOR_GRAY;
         }
     }
-    for (i = 0; i < (int)colormapLength; i += 1) {
+    for (i = 0; i < (int)colormap_length; i += 1) {
         if (colormap[i] == NEWALPHA(0, 0) || colormap[i] == NEWALPHA(-1, 0)) {
             continue;
         }
-        if (degrayPixel(colormap[i]) == -1) {
+        if (degray_pixel(colormap[i]) == -1) {
             colormap_is_colored = 1;
             break;
         } else {
@@ -283,8 +283,8 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     /* Initialize layers and print overview if we're verbose */
     for (i = spec->numLayers; i--;) {
         if (spec->layers[i].isVisible) {
-            initLayer(&spec->layers[i]);
-            if (verboseFlag) {
+            init_layer(&spec->layers[i]);
+            if (verbose_flag) {
                 fprintf(stderr, "%dx%d%+lld%+lld %s %s",
                         spec->layers[i].dim.width, spec->layers[i].dim.height,
                         spec->layers[i].dim.c.l - spec->dim.c.l,
@@ -363,11 +363,11 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
 
     status = 15 - (known_absent | assume_present);
 
-    for (y = 0; status && y < spec->dim.height; y++) {
+    for (y = 0; status && y < spec->dim.height; y += 1) {
         Rgba *row = allPixels[y];
         if ((status & 3) != 0) {
             /* We're still interested in color */
-            for (x = 0; status && x < spec->dim.width; x++) {
+            for (x = 0; status && x < spec->dim.width; x += 1) {
                 if (NULLALPHA(row[x])) {
                     status &= ~8;
                 } else {
@@ -377,7 +377,7 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
                     }
                     if (full == NEWALPHA(0, 255) || full == NEWALPHA(-1, 255))
                         /* Black or white */;
-                    else if (degrayPixel(row[x]) != -1) {
+                    else if (degray_pixel(row[x]) != -1) {
                         status &= ~2; /* gray */
                     } else {
                         status &= ~3; /* color */
@@ -386,7 +386,7 @@ analyse_colormode(FlattenSpec *spec, Rgba **allPixels,
             }
         } else {
             /* Not interested in color */
-            for (x = 0; status && x < spec->dim.width; x++) {
+            for (x = 0; status && x < spec->dim.width; x += 1) {
                 if (NULLALPHA(row[x])) {
                     status &= ~8;
                 } else if (!FULLALPHA(row[x])) {
