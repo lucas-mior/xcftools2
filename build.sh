@@ -33,9 +33,9 @@ Modes:
   debug-fast     Optimized debug build
   fast_feedback  Fast compilation
   test           Build and run Python and legacy regression tests
-  install        Install tools (implemented in step 6)
-  uninstall      Uninstall tools (implemented in step 6)
-  clean          Remove generated files (implemented in step 6)
+  install        Build and install executables, manuals and translations
+  uninstall      Remove installed files only when their hashes match
+  clean          Remove generated files and build outputs
 
 Configuration environment:
   CC, CPPFLAGS, CFLAGS, LDFLAGS  Compiler and flags
@@ -46,7 +46,8 @@ Configuration environment:
   ICONV_LIBS, GETTEXT_LIBS      Optional libraries for feature probes
   CPP, PERL, PKG_CONFIG         Generation tools and dependency discovery
   LIBS                          Additional link libraries
-  PREFIX, LOCALEDIR             Installation paths used by nlsini.c
+  PREFIX, LOCALEDIR             Installation prefix and locale destination
+  DESTDIR                       Optional installation staging root
   PYTHON                        Python 3 interpreter (default: python3)
   XCFTOOLS_LEGACY_TESTS         auto|require|skip (default: auto)
   XCFTOOLS_TEST_BUILD           0|1: rerun slower build-system tests (default: 0)
@@ -72,16 +73,6 @@ if [ -n "${target:-}" ] || [ "$#" -gt 1 ]; then
 fi
 
 common_build_print_invocation "$(basename "$0")"
-
-case "$mode" in
-config|generate|docs|translations|build|debug|debug-fast|fast_feedback|test)
-    ;;
-install|uninstall|clean)
-    echo "Mode '$mode' is not implemented yet." >&2
-    echo "Use './build.sh generate' to generate sources, or config for config.h." >&2
-    exit 2
-    ;;
-esac
 
 PRECOMPUTED_SCALETABLE=${PRECOMPUTED_SCALETABLE:-0}
 ENABLE_NLS=${ENABLE_NLS:-0}
@@ -126,7 +117,11 @@ auto|require|skip) ;;
 *) echo "XCFTOOLS_LEGACY_TESTS must be auto, require, or skip" >&2; exit 2 ;;
 esac
 PREFIX=${PREFIX:-/usr/local}
-LOCALEDIR=${LOCALEDIR:-"$PREFIX/share/locale"}
+if [ "$PREFIX" != / ]; then
+    PREFIX=${PREFIX%/}
+fi
+LOCALEDIR=${LOCALEDIR:-"${PREFIX%/}/share/locale"}
+DESTDIR=${DESTDIR:-}
 
 # Cross builds are supported by compile/link checks; no probes are executed.
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-config.XXXXXXXX")
@@ -135,6 +130,8 @@ build_tmp=
 generate_tmp=
 manual_tmp=
 test_tmp=
+install_tmp=
+install_stage_file=
 cleanup() {
     rm -rf -- "$probe_dir"
     rm -f -- "$config_tmp"
@@ -149,6 +146,12 @@ cleanup() {
     fi
     if [ -n "$test_tmp" ]; then
         rm -rf -- "$test_tmp"
+    fi
+    if [ -n "$install_tmp" ]; then
+        rm -rf -- "$install_tmp"
+    fi
+    if [ -n "$install_stage_file" ]; then
+        rm -f -- "$install_stage_file"
     fi
 }
 trap cleanup EXIT
@@ -476,7 +479,7 @@ build_binaries() {
         CFLAGS="$CFLAGS -g2 -O2"
         CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
         ;;
-    build)
+    build|install)
         CFLAGS="$CFLAGS -O2"
         ;;
     fast_feedback)
@@ -583,7 +586,287 @@ run_regression_tests() {
     echo 'All enabled test suites passed'
 }
 
-generate_config
+
+# Do not allow install/uninstall to traverse a symlinked directory.
+# In particular, a crafted DESTDIR tree must not redirect an installation.
+reject_symlink_components() {
+    remaining=${1#/}
+    current=
+    while [ -n "$remaining" ]; do
+        component=${remaining%%/*}
+        if [ -n "$component" ]; then
+            current="$current/$component"
+            if [ -L "$current" ]; then
+                echo "Refusing symlink in installation path: $current" >&2
+                return 1
+            fi
+        fi
+        case "$remaining" in
+        */*) remaining=${remaining#*/} ;;
+        *) break ;;
+        esac
+    done
+}
+
+# Keep the installation layout fixed, except for the locale subdirectory.
+# The manifest records a digest of every installed file. This prevents
+# uninstall from removing a file that was later replaced by another package.
+install_paths() {
+    case "$PREFIX" in
+    /*) ;;
+    *) echo 'PREFIX must be an absolute path' >&2; exit 2 ;;
+    esac
+    case "$DESTDIR" in
+    ''|/*) ;;
+    *) echo 'DESTDIR must be an absolute path' >&2; exit 2 ;;
+    esac
+    case "$PREFIX/$DESTDIR/$LOCALEDIR" in
+    *'/../'*|*'/./'*)
+        echo 'Installation paths cannot contain dot components' >&2
+        exit 2
+        ;;
+    esac
+    # A manifest is scoped to a prefix. Locale files must live within it.
+    if [ "$PREFIX" = / ]; then
+        case "$LOCALEDIR" in
+        /*) locale_relative=${LOCALEDIR#/} ;;
+        *) echo 'LOCALEDIR must be absolute' >&2; exit 2 ;;
+        esac
+    else
+        case "$LOCALEDIR" in
+        "$PREFIX"/*) locale_relative=${LOCALEDIR#"$PREFIX"/} ;;
+        *) echo 'LOCALEDIR must be inside PREFIX' >&2; exit 2 ;;
+        esac
+    fi
+    case "$locale_relative" in
+    ''|/*|*'|'*|*'
+'*|*'	'*)
+        echo 'Unsupported locale directory component' >&2
+        exit 2
+        ;;
+    esac
+    install_root=${DESTDIR%/}${PREFIX%/}
+    if [ -z "$install_root" ]; then
+        install_root=/
+    fi
+    manifest="$install_root/share/xcftools2/installed-files.sha256"
+    reject_symlink_components "$manifest"
+}
+
+# Only these paths may occur in a manifest; never trust arbitrary saved paths.
+valid_installed_path() {
+    case "$1" in
+    bin/xcfinfo|bin/xcf2pnm|bin/xcf2png|bin/xcfview|\
+    share/man/man1/xcfinfo.1|share/man/man1/xcf2pnm.1|\
+    share/man/man1/xcf2png.1|share/man/man1/xcfview.1|\
+    share/man/da/man1/xcfinfo.1|share/man/da/man1/xcf2pnm.1|\
+    share/man/da/man1/xcf2png.1|share/man/da/man1/xcfview.1)
+        return 0
+        ;;
+    esac
+    [ "$1" = "$locale_relative/da/LC_MESSAGES/xcftools.mo" ]
+}
+
+file_hash() {
+    hash_record=$(sha256sum < "$1") || return 1
+    printf '%s\n' "${hash_record%% *}"
+}
+
+# The caller supplies a path relative to PREFIX (never relative to DESTDIR).
+manifest_has_path() {
+    wanted_path=$1
+    [ -f "$manifest" ] || return 1
+    while IFS= read -r record; do
+        recorded_path=${record#* }
+        if [ "$recorded_path" = "$wanted_path" ]; then
+            return 0
+        fi
+    done < "$manifest"
+    return 1
+}
+
+verify_install_manifest() {
+    [ -e "$manifest" ] || [ -L "$manifest" ] || return 0
+    if [ ! -f "$manifest" ] || [ -L "$manifest" ]; then
+        echo "Invalid installation manifest: $manifest" >&2
+        return 1
+    fi
+    while IFS= read -r record || [ -n "$record" ]; do
+        expected_hash=${record%% *}
+        relative_path=${record#* }
+        if [ "${#expected_hash}" -ne 64 ] \
+            || ! valid_installed_path "$relative_path"; then
+            echo 'Invalid entry in installation manifest' >&2
+            return 1
+        fi
+        installed_file="$install_root/$relative_path"
+        reject_symlink_components "$installed_file"
+        if [ -L "$installed_file" ]; then
+            echo "Refusing symlink: $installed_file" >&2
+            return 1
+        fi
+        if [ -e "$installed_file" ]; then
+            if [ ! -f "$installed_file" ] \
+                || [ "$(file_hash "$installed_file")" != "$expected_hash" ]; then
+                echo "Installed file has changed: $installed_file" >&2
+                return 1
+            fi
+        fi
+    done < "$manifest"
+}
+
+prepare_install_plan() {
+    install_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-install.XXXXXXXX")
+    plan="$install_tmp/plan"
+    : > "$plan"
+    for command in xcfinfo xcf2pnm xcf2png xcfview; do
+        printf '%s|%s\n' "bin/$command" "bin/$command" >> "$plan"
+        printf '%s|%s\n' "$command.1" \
+            "share/man/man1/$command.1" >> "$plan"
+    done
+    if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
+        printf '%s|%s\n' po/da.mo \
+            "$locale_relative/da/LC_MESSAGES/xcftools.mo" >> "$plan"
+        for command in xcfinfo xcf2pnm xcf2png xcfview; do
+            printf '%s|%s\n' "manpo/$command.da.1" \
+                "share/man/da/man1/$command.1" >> "$plan"
+        done
+    fi
+}
+
+install_files() {
+    install_paths
+    if ! command -v sha256sum > /dev/null 2>&1; then
+        echo 'Installation requires sha256sum' >&2
+        exit 1
+    fi
+    prepare_install_plan
+    verify_install_manifest
+
+    # Preflight all destinations before writing anything. Existing files
+    # without matching ownership records must not be overwritten.
+    while IFS='|' read -r source relative_path; do
+        destination="$install_root/$relative_path"
+        reject_symlink_components "$destination"
+        if [ ! -f "$source" ] || ! valid_installed_path "$relative_path"; then
+            echo "Missing or invalid installation file: $source" >&2
+            exit 1
+        fi
+        if [ -L "$destination" ] || { [ -e "$destination" ] \
+            && ! manifest_has_path "$relative_path"; }; then
+            echo "Refusing to overwrite unowned file: $destination" >&2
+            exit 1
+        fi
+    done < "$plan"
+
+    mkdir -p -- "$(dirname "$manifest")"
+    # Carry old entries across reinstalls, including optional translations
+    # that were enabled in a previous installation.
+    receipt="$install_tmp/receipt"
+    if [ -f "$manifest" ]; then
+        cp -- "$manifest" "$receipt"
+    else
+        : > "$receipt"
+    fi
+    while IFS='|' read -r source relative_path; do
+        destination="$install_root/$relative_path"
+        mkdir -p -- "$(dirname "$destination")"
+        install_stage_file=$(mktemp \
+            "$(dirname "$destination")/.xcfinstall.XXXXXXXX")
+        case "$relative_path" in
+        bin/*) install -m 755 "$source" "$install_stage_file" ;;
+        *) install -m 644 "$source" "$install_stage_file" ;;
+        esac
+        mv -f -- "$install_stage_file" "$destination"
+        install_stage_file=
+        digest=$(file_hash "$destination")
+        # Rewrite any previous checksum for this pathname.
+        awk -v target="$relative_path" \
+            'index($0, " ") && substr($0, index($0, " ") + 1) != target' \
+            "$receipt" > "$install_tmp/receipt-next"
+        mv -f "$install_tmp/receipt-next" "$receipt"
+        printf '%s %s\n' "$digest" "$relative_path" >> "$receipt"
+        echo "Installed $destination"
+    done < "$plan"
+    install -m 644 "$receipt" "$manifest"
+    echo "Installed manifest $manifest"
+}
+
+remove_install_directories() {
+    for dir in \
+        "$install_root/share/man/da/man1" \
+        "$install_root/share/man/da" \
+        "$install_root/share/man/man1" \
+        "$install_root/share/man" \
+        "$install_root/$locale_relative/da/LC_MESSAGES" \
+        "$install_root/$locale_relative/da" \
+        "$install_root/$locale_relative" \
+        "$install_root/share/xcftools2" \
+        "$install_root/share" \
+        "$install_root/bin"; do
+        rmdir -- "$dir" 2>/dev/null || :
+    done
+}
+
+uninstall_files() {
+    install_paths
+    if [ ! -f "$manifest" ] && [ ! -L "$manifest" ]; then
+        echo "No xcftools2 installation manifest at $manifest"
+        return 0
+    fi
+    if ! command -v sha256sum > /dev/null 2>&1; then
+        echo 'Uninstallation requires sha256sum' >&2
+        exit 1
+    fi
+    # Verify the entire installation before removing any installed files.
+    verify_install_manifest
+    while IFS= read -r record || [ -n "$record" ]; do
+        relative_path=${record#* }
+        destination="$install_root/$relative_path"
+        if [ -f "$destination" ]; then
+            rm -f -- "$destination"
+            echo "Removed $destination"
+        fi
+    done < "$manifest"
+    rm -f -- "$manifest"
+    remove_install_directories
+}
+
+clean_generated() {
+    if [ -L bin ]; then
+        echo 'Refusing to clean through symlinked bin directory' >&2
+        exit 1
+    fi
+    rm -f -- config.h enums.h enums.c table.c nlsini.c
+    rm -f -- xcfinfo.oi xcfinfo.1i xcfinfo.1il xcfinfo.1 \
+        xcf2pnm.oi xcf2pnm.1i xcf2pnm.1il xcf2pnm.1 \
+        xcf2png.oi xcf2png.1i xcf2png.1il xcf2png.1 \
+        xcfview.oi xcfview.1i xcfview.1il xcfview.1
+    rm -f -- po/da.mo manpo/xcfinfo.da.1 manpo/xcf2pnm.da.1 \
+        manpo/xcf2png.da.1 manpo/xcfview.da.1
+    rm -f -- bin/xcfinfo bin/xcf2pnm bin/xcf2png bin/xcfview
+    rmdir -- bin 2>/dev/null || :
+    echo 'Removed generated sources, manuals, translations and binaries'
+}
+
+case "$mode" in
+clean)
+    clean_generated
+    ;;
+uninstall)
+    uninstall_files
+    ;;
+install)
+    generate_config
+    generate_sources
+    generate_manuals
+    build_binaries
+    install_files
+    ;;
+*)
+    generate_config
+    ;;
+esac
 case "$mode" in
 generate)
     generate_sources
