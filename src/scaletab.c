@@ -1,45 +1,33 @@
-/* Run-time scaletable computation for Xcftools
- *
- * This file was written by Henning Makholm <henning@makholm.net>
- * It is hereby in the public domain.
- *
- * In jurisdictions that do not recognise grants of copyright to the
- * public domain: I, the author and (presumably, in those jurisdictions)
- * copyright holder, hereby permit anyone to distribute and use this code,
- * in source code or binary form, with or without modifications. This
- * permission is world-wide and irrevocable.
- *
- * Of course, I will not be liable for any errors or shortcomings in the
- * code, since I give it away without asking any compenstations.
- *
- * If you use or distribute this code, I would appreciate receiving
- * credit for writing it, in whichever way you find proper and customary.
- */
+/* Public domain: see PUBLIC_DOMAIN_NOTICES.md (Henning Makholm). */
 
+#include "cbase.h"
+#include "xcftools.h"
 #include "pixels.h"
+
 #if !defined(PRECOMPUTED_SCALETABLE)
 uint8 scaletable[256][256];
-int ok_scaletable = 0;
+bool ok_scaletable = false;
 
 void
 mk_scaletable(void) {
-    unsigned p;
-    unsigned q;
-    unsigned r;
     if (ok_scaletable) {
         return;
     }
-    for (p = 0; p < 128; p += 1) {
-        for (q = 0; q <= p; q += 1) {
-            r = (p * q + 127) / 255;
-            scaletable[p][q] = scaletable[q][p] = r;
-            scaletable[255 - p][q] = scaletable[q][255 - p] = q - r;
-            scaletable[p][255 - q] = scaletable[255 - q][p] = p - r;
-            scaletable[255 - p][255 - q] = scaletable[255 - q][255 - p]
-                = (255 - q) - (p - r);
+    for (int32 i = 0; i < 128; i += 1) {
+        for (int32 j = 0; j <= i; j += 1) {
+            int32 result = (i*j + 127) / 255;
+            scaletable[i][j] = result;
+            scaletable[j][i] = result;
+            scaletable[255 - i][j] = j - result;
+            scaletable[j][255 - i] = j - result;
+            scaletable[i][255 - j] = i - result;
+            scaletable[255 - j][i] = i - result;
+            scaletable[255 - i][255 - j] = (255 - j) - (i - result);
+            scaletable[255 - j][255 - i] = (255 - j) - (i - result);
         }
     }
-    ok_scaletable = 1;
+    ok_scaletable = true;
+    return;
 }
 
 #endif

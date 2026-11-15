@@ -59,7 +59,7 @@ extern const uint8 scaletable[256][256];
 #define INIT_SCALETABLE_IF(foo) ((void)0)
 #else
 extern uint8 scaletable[256][256];
-extern int ok_scaletable;
+extern bool ok_scaletable;
 void mk_scaletable(void);
 #define INIT_SCALETABLE_IF(foo)                                                \
   (ok_scaletable || !(foo) || (mk_scaletable(), 0))

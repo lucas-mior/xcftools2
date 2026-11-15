@@ -117,7 +117,7 @@ init_output(void) {
             bit_depth = 1;
             invert_mono = 1;
         } else {
-            unsigned i;
+            int32 i;
             int need_trans = flatspec.default_pixel == FORCE_ALPHA_CHANNEL;
             color_type = PNG_COLOR_TYPE_PALETTE;
             pngpalette = xcfmalloc(palette_size * sizeof(png_color));
@@ -254,7 +254,7 @@ graying_callback(unsigned num, Rgba *pixels) {
 
 static void
 optimistic_palette_callback(unsigned num, Rgba *pixels) {
-    unsigned prev_size = palette_size;
+    int32 prev_size = palette_size;
     if (!palettify_row(pixels, num) || palette_size != prev_size) {
         FatalUnexpected(
             "Oops! Somehow the precomputed palette does not suffice "
