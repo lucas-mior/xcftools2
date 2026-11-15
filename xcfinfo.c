@@ -46,17 +46,24 @@ static void
 printLayerPath
 ( unsigned layerIndex, const char* pathSeparator )
 {
-  int depth = XCF.layers[layerIndex].pathLength ;
-  int i = layerIndex;
+  unsigned depth, i ;
 
-  if ( depth != 0 ) {
-    do {
-      i++;
-    } while ( XCF.layers[i].pathLength != depth - 1 );
+  if( layerIndex >= (unsigned)XCF.numLayers )
+    FatalBadXCF("Invalid layer index %u",layerIndex);
 
-    printLayerPath( i, pathSeparator ) ;
-    printf( "%s%s", pathSeparator, XCF.layers[i].name );
-  }
+  depth = XCF.layers[layerIndex].pathLength ;
+  if( depth == 0 )
+    return ;
+
+  for( i = layerIndex + 1 ; i < (unsigned)XCF.numLayers ; i++ )
+    if( XCF.layers[i].pathLength == depth - 1 )
+      break ;
+
+  if( i == (unsigned)XCF.numLayers )
+    FatalBadXCF("No parent for layer %u",layerIndex);
+
+  printLayerPath(i,pathSeparator) ;
+  printf("%s%s",pathSeparator,XCF.layers[i].name);
 }
 
 int

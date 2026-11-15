@@ -35,7 +35,7 @@ xcfptr_t
 xcfOffset(xcfptr_t addr,int spaceafter)
 {
   xcfptr_t apparent ;
-  xcfCheckspace(addr,4,"(xcfOffset)");
+  xcfCheckspace(addr,xcfPsz,"(xcfOffset)");
   apparent = xcfP(addr);
   xcfCheckspace(apparent,spaceafter,
                 "Too large offset (%" PRIXPTR ") at position %" PRIXPTR,
@@ -310,6 +310,8 @@ getBasicXcfInfo(void)
         L->isGroup = 1 ;
         break;
       case PROP_ITEM_PATH:
+        if( ptr - data < 2 )
+          FatalBadXCF("Short item path for layer %s",L->name);
         L->pathLength = (ptr - data - 2) / 4 ;
 
         if ( L->pathLength != 0 ) {
@@ -325,7 +327,7 @@ getBasicXcfInfo(void)
         break ;
       }
     }
-    xcfCheckspace(ptr,8,"(end of layer %s)",L->name);
+    xcfCheckspace(ptr,2*xcfPsz,"(end of layer %s)",L->name);
     L->pixels.tileptrs = 0 ;
     L->pixels.hierarchy = xcfOffset(ptr  ,4*3+xcfPsz*2);
     L->mask.tileptrs = 0 ;
