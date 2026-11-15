@@ -1,96 +1,53 @@
-# This script was contributed by Marcus Alanen.
-#
-# Henning Makholm, the xcftools author, have not had occasion to test
-# it, so use at your own peril. In particular, note that there is a
-# hard-coded version number just a few lines in. I make no promises
-# that I'll remember to update it for versions 1.0.7 - caveat emptor!
+Name:           xcftools
+Version:        1.0.7
+Release:        1%{?dist}
+Summary:        Command-line tools for GIMP XCF images
+License:        Public Domain
+Source0:        %{name}-%{version}.tar.gz
 
-#############################################################################
-# Variables
-#############################################################################
-%define name    xcftools
-%define version 1.0.7
-%define release 1
+BuildRequires:  gcc
+BuildRequires:  perl
+BuildRequires:  gettext
+BuildRequires:  coreutils
+BuildRequires:  pkgconfig(libpng)
+BuildRequires:  pkgconfig(zlib)
+Requires:       perl
 
-#############################################################################
-# Preamble. This contains general information about the package.
-#############################################################################
-Summary   : xcftools
-Name      : %{name} 
-Version   : %{version} 
-Release   : %{release} 
-License   : Public Domain
-Group     : Development/Tools
-Source    : xcftools-%version.tar.gz
-Packager  : Marcus Alanen <marcus.alanen@gmail.com>
-
-BuildRoot : %{_tmppath}/%{name}-buildroot
-Prefix    : /usr
-Requires  : glibc
-
-#############################################################################
-# A description of the project
-#############################################################################
 %description
-xcftools is a set of tools for extracting information from GIMP's xcf
-files.
+xcftools converts and inspects GIMP XCF image files without
+requiring the GIMP application. It includes xcfinfo, xcf2pnm,
+xcf2png, and the Perl-based xcfview wrapper.
 
-#############################################################################
-# Preparations for the install. We don't need to do anything special here,
-# so we let the %setup-macro take care of creating a directory and unpacking
-# the sources.
-#############################################################################
 %prep
-rm -rf $RPM_BUILD_ROOT 
-%setup
-%patch0 -p1
+%setup -q
 
-#############################################################################
-# Build the project
-#############################################################################
 %build
-./configure --prefix=/usr && make DESTDIR=$RPM_BUILD_ROOT
+PREFIX=%{_prefix} LOCALEDIR=%{_datadir}/locale \
+    ENABLE_NLS=1 GENERATE_TRANSLATIONS=1 ./build.sh build
 
-#############################################################################
-# Install the software
-#############################################################################
 %install
-mkdir $RPM_BUILD_ROOT/usr || true
-mkdir $RPM_BUILD_ROOT/usr/share || true
-mkdir $RPM_BUILD_ROOT/usr/share/man || true
-mkdir $RPM_BUILD_ROOT/usr/share/man/man1/ || true
+PREFIX=%{_prefix} LOCALEDIR=%{_datadir}/locale \
+    DESTDIR=%{buildroot} ENABLE_NLS=1 GENERATE_TRANSLATIONS=1 \
+    ./build.sh install
 
-make install DESTDIR=$RPM_BUILD_ROOT
+# RPM owns its installed files. Do not ship the checksum manifest from
+# the standalone installer: RPM may strip binaries and compress manuals,
+# invalidating the hashes after the package is assembled.
+rm -f %{buildroot}%{_datadir}/xcftools2/installed-files.sha256
+rmdir %{buildroot}%{_datadir}/xcftools2
 
-cd $RPM_BUILD_ROOT
-
-function getfiles() {
-	# Change /usr/bin to ./usr/bin
-	dir=$(echo $1 | sed -e 's|.|\.\/|;')
-	find $dir -type d -print | sed 's,^\.,\%attr(-\,root\,root) \%dir ,'
-
-	find $dir -type f -print | sed -e 's,^\.,\%attr(-\,root\,root) ,' \
-	         -e '/\/etc\//s|^|%config|' \
-	         -e '/\/config\//s|^|%config|'
-
-	find $dir -type l -print | sed 's,^\.,\%attr(-\,root\,root) ,' 
-}
-
-all=$RPM_BUILD_DIR/filelist.%{name}
-
-getfiles %{prefix} | grep -v /man/ > $all
-
-#############################################################################
-# Files to be included in the package.
-#############################################################################
-%files -f ../filelist.%{name}
-%defattr(-,root,root,0755)
-%{_mandir}/*/*
-
-#############################################################################
-# Cleaning up stuff.
-#############################################################################
-%clean
-make clean
-rm -rf $RPM_BUILD_ROOT 
-
+%files
+%doc README.md TRANSLATION ChangeLog
+%{_bindir}/xcfinfo
+%{_bindir}/xcf2pnm
+%{_bindir}/xcf2png
+%{_bindir}/xcfview
+%{_mandir}/man1/xcfinfo.1*
+%{_mandir}/man1/xcf2pnm.1*
+%{_mandir}/man1/xcf2png.1*
+%{_mandir}/man1/xcfview.1*
+%{_mandir}/da/man1/xcfinfo.1*
+%{_mandir}/da/man1/xcf2pnm.1*
+%{_mandir}/da/man1/xcf2png.1*
+%{_mandir}/da/man1/xcfview.1*
+%{_datadir}/locale/da/LC_MESSAGES/xcftools.mo
