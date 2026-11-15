@@ -24,3 +24,5 @@ manpo/stamp
 
 po/*.mo
 po/stamp
+*.tar.gz
+*.zip
