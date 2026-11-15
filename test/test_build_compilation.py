@@ -22,7 +22,8 @@ class CompilationTests(unittest.TestCase):
         self.project.mkdir()
         shutil.copytree(ROOT / "tools", self.project / "tools")
         shutil.copytree(ROOT / "man", self.project / "man",
-                        ignore=shutil.ignore_patterns("*.1", "*.1i", "*.1il"))
+                        ignore=shutil.ignore_patterns("*.1", "xcf*.1i",
+                                                      "*.1il"))
         shutil.copytree(ROOT / "src", self.project / "src")
         shutil.copy2(ROOT / "build.sh", self.project / "build.sh")
         for directory in ("cbase", "gimp"):

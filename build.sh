@@ -4,7 +4,7 @@
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 cd "$project_dir" || exit 1
-mkdir -p src
+mkdir -p src man
 
 # common.sh sources legacy C diagnostics on load. Source it from a separate
 # directory until the legacy source files have been migrated to cbase style.
