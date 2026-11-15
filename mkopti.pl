@@ -18,6 +18,7 @@
 # credit for writing it, in whichever way you find proper and customary.
 
 use strict ; use warnings ;
+use Text::ParseWords qw(shellwords);
 
 my $mastersource = "options.i" ;
 
@@ -26,10 +27,24 @@ my @defines = ( "\U$target", "OPTI_TARGET \"$target\"" ) ;
 push @defines, "\U$1foo" if $target =~ /^(xcf(2|to))/ ;
 push @defines, "XCF2FOO" if $target eq "xcfview" ;
 
-open INFILE, "-|", join(" ","cpp -imacros config.h",
-                        (map {(my $a = "-D$_")=~s/ /=/; $a} @defines),
-                        $mastersource)
-    or die "Cannot preprocess options." ;
+# Invoke the configured preprocessor with an argument vector, not a shell
+# command string.  This allows CPP/CPPFLAGS to contain arguments without
+# evaluating filenames or macro values as shell source.
+my @cpp = shellwords($ENV{CPP} // "cpp");
+my @cppflags = shellwords($ENV{CPPFLAGS} // "");
+die "CPP must name a preprocessor.\n" unless @cpp;
+my @cppdefines = map {
+    my ($name, $value) = split / /, $_, 2;
+    defined($value) ? "-D$name=$value" : "-D$name"
+} @defines;
+# The original shell pipeline removed quoting around OPTI_TARGET before
+# invoking cpp.  Preserve that macro's original preprocessor value.
+for my $define (@cppdefines) {
+    $define =~ s/^(-DOPTI_TARGET=)"([^"]+)"$/$1$2/;
+}
+open INFILE, "-|", @cpp, @cppflags, "-imacros", "config.h",
+    @cppdefines, $mastersource
+    or die "Cannot run preprocessor: $!\n";
 
 open OUTFILE, ">", "$target.oi"
     or die "Cannot write $target.oi" ;
@@ -106,7 +121,7 @@ print OUTFILE "#define LONGALT(s) \" (\" s \")\"\n" ;
 print OUTFILE "#else\n" ;
 print OUTFILE "#define LONGALT(s) \"\"\n" ;
 print OUTFILE "#endif\n" ;
-close INFILE ;
+close INFILE or die "Option preprocessing failed for $target\n" ;
 
 print OUTFILE "static void\nopt_usage(FILE *f)\n{\n" ;
 my %d15plus ;

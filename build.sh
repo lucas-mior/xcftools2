@@ -24,7 +24,8 @@ usage() {
 Usage: ./build.sh [mode]
 
 Modes:
-  config         Generate config.h without Autoconf or Make (step 1)
+  config         Generate config.h without Autoconf or Make
+  generate       Generate C sources and option-parser fragments (step 2)
   build          Optimized build (implemented in step 3)
   debug          Debug build, default (implemented in step 3)
   debug-fast     Optimized debug build (implemented in step 3)
@@ -39,6 +40,8 @@ Configuration environment:
   PRECOMPUTED_SCALETABLE=0|1    Enable precomputed scale tables (default: 0)
   ENABLE_NLS=0|1                Enable gettext support (default: 0)
   ICONV_LIBS, GETTEXT_LIBS      Optional libraries for feature probes
+  CPP, PERL                     Preprocessor command and Perl executable
+  PREFIX, LOCALEDIR             Installation paths used by nlsini.c
 EOF_USAGE
 }
 
@@ -47,7 +50,7 @@ case "$mode" in
     usage
     exit 0
     ;;
-config|build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
+config|generate|build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
     ;;
 *)
     usage >&2
@@ -63,11 +66,11 @@ fi
 common_build_print_invocation "$(basename "$0")"
 
 case "$mode" in
-config)
+config|generate)
     ;;
 build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
-    echo "Mode '$mode' is not implemented in migration step 1." >&2
-    echo "Use './build.sh config' to generate config.h." >&2
+    echo "Mode '$mode' is not implemented yet." >&2
+    echo "Use './build.sh generate' to generate sources, or config for config.h." >&2
     exit 2
     ;;
 esac
@@ -90,13 +93,21 @@ CFLAGS="${CFLAGS:-} -std=c11"
 LDFLAGS=${LDFLAGS:-}
 ICONV_LIBS=${ICONV_LIBS:-}
 GETTEXT_LIBS=${GETTEXT_LIBS:-}
+CPP=${CPP:-"$CC -E -x c"}
+PERL=${PERL:-perl}
+PREFIX=${PREFIX:-/usr/local}
+LOCALEDIR=${LOCALEDIR:-"$PREFIX/share/locale"}
 
 # Cross builds are supported by compile/link checks; no probes are executed.
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/xcftools2-config.XXXXXXXX")
 config_tmp=$(mktemp "./config.h.tmp.XXXXXXXX")
+generate_tmp=
 cleanup() {
     rm -rf -- "$probe_dir"
     rm -f -- "$config_tmp"
+    if [ -n "$generate_tmp" ]; then
+        rm -rf -- "$generate_tmp"
+    fi
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
@@ -124,6 +135,7 @@ set_header() {
 int main(void) { return 0; }" || :
 }
 
+generate_config() {
 cat > "$config_tmp" <<'EOF_CONFIG'
 #if !defined(XCFTOOLS_CONFIG_H)
 #define XCFTOOLS_CONFIG_H
@@ -247,4 +259,87 @@ if [ -f config.h ] && cmp -s config.h "$config_tmp"; then
 else
     mv -f -- "$config_tmp" config.h
     echo 'Generated config.h'
+fi
+
+}
+
+generate_sources() {
+    # Run all generators in a staging directory.  No generator should
+    # overwrite an installed output when its input is malformed.
+    generate_tmp=$(mktemp -d "./.xcftools2-generate.XXXXXXXX")
+    (
+        cd "$generate_tmp" || exit 1
+        ln -s "$project_dir/gimp" gimp
+        ln -s "$project_dir/config.h" config.h
+        ln -s "$project_dir/options.i" options.i
+        for generator in mkenumsh.pl mkenumsc.pl mktablec.pl mkopti.pl; do
+            ln -s "$project_dir/$generator" "$generator"
+        done
+
+        "$PERL" mkenumsh.pl gimp/base-enums.h gimp/gimpbaseenums.h \
+            gimp/xcf-private.h > enums.h
+        "$PERL" mkenumsc.pl enums.h > enums.c
+        for enum in GimpImageBaseType GimpImageType GimpLayerModeEffects \
+            PropType XcfCompressionType GimpPrecision; do
+            if ! grep -Fq "const char *show$enum($enum);" enums.h \
+                || ! grep -Fq "show$enum($enum x)" enums.c; then
+                echo "Missing generated enum $enum" >&2
+                exit 1
+            fi
+        done
+        # table.c always contains graytable, even without precomputed scale data.
+        "$PERL" mktablec.pl > table.c
+        if ! grep -Fq 'const rgba graytable[256]' table.c; then
+            echo 'Missing generated graytable' >&2
+            exit 1
+        fi
+
+        for command in xcfinfo xcf2pnm xcf2png xcfview; do
+            CPP="$CPP" CPPFLAGS="$CPPFLAGS" "$PERL" mkopti.pl "$command"
+            if ! grep -Fq '#define OPTSTRING ' "$command.oi"; then
+                echo "Missing generated options for $command" >&2
+                exit 1
+            fi
+        done
+
+        # The translation routine is compiled only when ENABLE_NLS is set.
+        # Use a Perl escaped C string literal for arbitrary locale paths.
+        locale_literal=$(printf '%s' "$LOCALEDIR" | "$PERL" -0777 -ne \
+            's/([\\"])/\\$1/g; s/\n/\\n/g; s/\r/\\r/g; print')
+        cat > nlsini.c <<EOF_NLS
+#include "xcftools.h"
+#if !defined(nls_init)
+void nls_init(void)
+{
+    bindtextdomain(PACKAGE_TARNAME, "$locale_literal");
+    textdomain(PACKAGE_TARNAME);
+}
+#endif
+EOF_NLS
+    )
+
+    for output in enums.h enums.c table.c nlsini.c \
+        xcfinfo.oi xcfinfo.1i xcfinfo.1il \
+        xcf2pnm.oi xcf2pnm.1i xcf2pnm.1il \
+        xcf2png.oi xcf2png.1i xcf2png.1il \
+        xcfview.oi xcfview.1i xcfview.1il; do
+        # Some commands have no layer-specific manual-page fragment.
+        if [ ! -f "$generate_tmp/$output" ]; then
+            case "$output" in
+            *.1il) continue ;;
+            *) echo "Generator did not produce $output" >&2; exit 1 ;;
+            esac
+        fi
+        if [ -f "$output" ] && cmp -s "$output" "$generate_tmp/$output"; then
+            :
+        else
+            mv -f -- "$generate_tmp/$output" "$output"
+            echo "Generated $output"
+        fi
+    done
+}
+
+generate_config
+if [ "$mode" = generate ]; then
+    generate_sources
 fi
