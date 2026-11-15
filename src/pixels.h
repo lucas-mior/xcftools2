@@ -19,6 +19,7 @@
 #if !defined(PIXELS_H)
 #define PIXELS_H
 
+#include "cbase.h"
 #include "xcftools.h"
 
 /* MACROS FOR INTERNAL PIXEL ORDERING HERE */
@@ -41,23 +42,23 @@
  * significant byte on all archs - it is tested and used more
  * often than the visible channels.
  */
-typedef uint32_t rgba;
+typedef uint32 rgba;
 
 #define ALPHA_SHIFT 0
 #define RED_SHIFT 8
 #define GREEN_SHIFT 16
 #define BLUE_SHIFT 24
 
-#define ALPHA(rgba) ((uint8_t)(rgba))
-#define FULLALPHA(rgba) ((uint8_t)(rgba) == 255)
-#define NULLALPHA(rgba) ((uint8_t)(rgba) == 0)
+#define ALPHA(rgba) ((uint8)(rgba))
+#define FULLALPHA(rgba) ((uint8)(rgba) == 255)
+#define NULLALPHA(rgba) ((uint8)(rgba) == 0)
 #define NEWALPHA(rgb, a) (((rgba)(rgb) & 0xFFFFFF00) + (a))
 
 #if defined(PRECOMPUTED_SCALETABLE)
-extern const uint8_t scaletable[256][256];
+extern const uint8 scaletable[256][256];
 #define INIT_SCALETABLE_IF(foo) ((void)0)
 #else
-extern uint8_t scaletable[256][256];
+extern uint8 scaletable[256][256];
 extern int ok_scaletable;
 void mk_scaletable(void);
 #define INIT_SCALETABLE_IF(foo)                                                \
@@ -83,7 +84,7 @@ int degrayPixel(rgba); /* returns -1 for non-gray pixels */
 /* This is probably the only common architecture where small constants
  * are more efficient for byte operations.
  */
-typedef int8_t summary_t;
+typedef int8 summary_t;
 typedef short int refcount_t;
 #else
 typedef int summary_t;
@@ -98,7 +99,7 @@ struct Tile {
     refcount_t refcount;
     summary_t summary; /* a combination of TIMESUMMARY_FOO constatns */
     unsigned count;
-    rgba pixels[TILE_WIDTH * TILE_HEIGHT];
+    rgba pixels[TILE_WIDTH*TILE_HEIGHT];
 };
 /* Actually, the Tile structures that get allocated many not have
  * room for that many pixels. We subtract the space for those we don't
@@ -106,14 +107,14 @@ struct Tile {
  *  OTOH, one can also use a static struct Tile for temporary storage.
  */
 
-#define assertTileCompatibility(t1, t2) assert((t1)->count == (t2)->count)
+#define assertTileCompatibility(t1, t2) ASSERT((t1)->count == (t2)->count)
 
 struct Tile *newTile(struct rect);
 struct Tile *forkTile(struct Tile *);
 void freeTile(struct Tile *);
 #define invalidateSummary(tile, mask)                                          \
   do {                                                                         \
-    assert((tile)->refcount == 1);                                             \
+    ASSERT((tile)->refcount == 1);                                             \
     (tile)->summary &= mask;                                                   \
   } while (0)
 summary_t tileSummary(struct Tile *) XCF_PURE;
@@ -125,6 +126,6 @@ void fillTile(struct Tile *, rgba);
  */
 void applyMask(struct Tile *tile, struct Tile *mask);
 
-struct Tile *getLayerTile(struct xcfLayer *, const struct rect *);
+struct Tile *getLayerTile(struct xcfLayer *, struct rect *);
 
-#endif /* FLATTEN_H */
+#endif /* PIXELS_H */

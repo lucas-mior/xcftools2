@@ -19,8 +19,9 @@
 #if !defined(FLATTEN_H)
 #define FLATTEN_H
 
-#include "pixels.h"
+#include "cbase.h"
 #include "xcftools.h"
+#include "pixels.h"
 
 #define PERHAPS_ALPHA_CHANNEL (NEWALPHA(0, 1))
 #define FORCE_ALPHA_CHANNEL (NEWALPHA(0, 2))
@@ -61,8 +62,8 @@ struct FlattenSpec {
 
 void init_flatspec(struct FlattenSpec *);
 
-void add_layer_request(struct FlattenSpec *, const char *name);
-struct xcfLayer *lastlayerspec(struct FlattenSpec *, const char *option);
+void add_layer_request(struct FlattenSpec *, char *name);
+struct xcfLayer *lastlayerspec(struct FlattenSpec *, char *option);
 
 typedef enum out_color_mode (*guesser)(struct FlattenSpec *, rgba **);
 

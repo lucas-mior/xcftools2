@@ -36,7 +36,7 @@ init_flatspec(struct FlattenSpec *spec) {
 }
 
 void
-add_layer_request(struct FlattenSpec *spec, const char *layer) {
+add_layer_request(struct FlattenSpec *spec, char *layer) {
     spec->layers = realloc(spec->layers,
                            sizeof(struct xcfLayer) * (1 + spec->numLayers));
     if (spec->layers == NULL) {
@@ -50,7 +50,7 @@ add_layer_request(struct FlattenSpec *spec, const char *layer) {
 }
 
 struct xcfLayer *
-lastlayerspec(struct FlattenSpec *spec, const char *option) {
+lastlayerspec(struct FlattenSpec *spec, char *option) {
     if (spec->numLayers == 0) {
         FatalGeneric(20,
                      _("The %s option must follow a layer name on the "

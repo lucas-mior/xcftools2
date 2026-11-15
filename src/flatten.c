@@ -503,7 +503,7 @@ roundAlpha(struct Tile *tile) {
  */
 static struct Tile *
 flattenTopdown(struct FlattenSpec *spec, struct Tile *top, unsigned nlayers,
-               const struct rect *where) {
+               struct rect *where) {
     struct Tile *tile;
 
     while (nlayers--) {

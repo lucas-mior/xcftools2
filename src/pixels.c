@@ -588,7 +588,7 @@ applyMask(struct Tile *tile, struct Tile *mask) {
 }
 
 struct Tile *
-getLayerTile(struct xcfLayer *layer, const struct rect *where) {
+getLayerTile(struct xcfLayer *layer, struct rect *where) {
     struct Tile *data;
 
 #if defined(xDEBUG)

@@ -19,14 +19,15 @@
 #if !defined(PALETTE_H)
 #define PALETTE_H
 
-#include "pixels.h"
+#include "cbase.h"
 #include "xcftools.h"
+#include "pixels.h"
 
 #define MAX_PALETTE 256
 extern rgba palette[MAX_PALETTE];
 extern unsigned paletteSize;
 
-typedef uint8_t index_t;
+typedef uint8 index_t;
 
 void init_palette_hash(void);
 
