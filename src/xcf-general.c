@@ -242,7 +242,7 @@ getBasicXcfInfo(void) {
     xcfptr_t ptr, data, layerfile;
     PropType type;
     int i;
-    int j;
+    unsigned j;
 
     xcfCheckspace(0, 14 + 7 * 4, "(very short)");
     if (strcmp((char *)xcf_file, "gimp xcf file") == 0) {

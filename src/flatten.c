@@ -720,6 +720,7 @@ static rgba **collectPointer;
 
 static void
 collector(unsigned num, rgba *row) {
+    (void)num;
     *collectPointer++ = row;
 }
 

@@ -69,7 +69,8 @@ FatalBadXCF(const char *format, ...) {
 
 void
 xcfCheckspace(xcfptr_t addr, int spaceafter, const char *format, ...) {
-    if (xcf_length < spaceafter || addr > xcf_length - spaceafter) {
+    if (spaceafter < 0 || xcf_length < (size_t)spaceafter
+        || addr > xcf_length - (size_t)spaceafter) {
         va_list v;
         va_start(v, format);
         fprintf(stderr, "%s: %s\n ", progname,

@@ -46,7 +46,7 @@ add_layer_request(struct FlattenSpec *spec, const char *layer) {
     spec->layers[spec->numLayers].mode = (GimpLayerModeEffects)-1;
     spec->layers[spec->numLayers].opacity = 9999;
     spec->layers[spec->numLayers].hasMask = -1;
-    spec->numLayers++;
+    spec->numLayers += 1;
 }
 
 struct xcfLayer *
@@ -94,7 +94,7 @@ color_by_layers(struct FlattenSpec *spec) {
             grayish = COLOR_GRAY;
         }
     }
-    for (i = 0; i < colormapLength; i++) {
+    for (i = 0; i < (int)colormapLength; i += 1) {
         if (colormap[i] == NEWALPHA(0, 0) || colormap[i] == NEWALPHA(-1, 0)) {
             continue;
         }
@@ -105,7 +105,7 @@ color_by_layers(struct FlattenSpec *spec) {
             grayish = COLOR_GRAY;
         }
     }
-    for (i = 0; i < spec->numLayers; i++) {
+    for (i = 0; i < spec->numLayers; i += 1) {
         switch (spec->layers[i].type) {
         case GIMP_RGB_IMAGE:
         case GIMP_RGBA_IMAGE:
@@ -127,7 +127,7 @@ color_by_layers(struct FlattenSpec *spec) {
 
 void
 complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
-    unsigned i;
+    int i;
     int anyPartial;
 
     /* Find the layers to convert.
@@ -136,13 +136,13 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
         spec->layers = XCF.layers;
         spec->numLayers = XCF.numLayers;
     } else {
-        for (i = 0; i < spec->numLayers; i++) {
+        for (i = 0; i < spec->numLayers; i += 1) {
             GimpLayerModeEffects mode;
             int opacity;
             int hasMask;
-            unsigned j;
+            int j;
 
-            for (j = 0;; j++) {
+            for (j = 0;; j += 1) {
                 if (j == XCF.numLayers) {
                     FatalGeneric(22, _("The image has no layer called '%s'"),
                                  spec->layers[i].name);
@@ -174,7 +174,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
     /* Force the mode of the lowest visible layer to be Normal or Dissolve.
      * That may not be logical, but the Gimp does it
      */
-    for (i = 0; i < spec->numLayers; i++) {
+    for (i = 0; i < spec->numLayers; i += 1) {
         if (spec->layers[i].isVisible) {
             if (spec->layers[i].mode != GIMP_DISSOLVE_MODE) {
                 spec->layers[i].mode = GIMP_NORMAL_MODE;
@@ -185,7 +185,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
 
     /* Mimic the Gimp's behavior on indexed layers */
     if (XCF.type == GIMP_INDEXED && spec->gimpish_indexed) {
-        for (i = 0; i < spec->numLayers; i++) {
+        for (i = 0; i < spec->numLayers; i += 1) {
             if (spec->layers[i].mode != GIMP_DISSOLVE_MODE) {
                 spec->layers[i].mode = GIMP_NORMAL_NOPARTIAL_MODE;
             }
@@ -197,7 +197,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
     /* compute dimensions of the window */
     if (spec->window_mode == AUTOCROP) {
         int first = 1;
-        for (i = 0; i < spec->numLayers; i++) {
+        for (i = 0; i < spec->numLayers; i += 1) {
             if (spec->layers[i].isVisible) {
                 computeDimensions(&spec->layers[i].dim);
                 if (first) {
@@ -238,7 +238,7 @@ complete_flatspec(struct FlattenSpec *spec, guesser guess_callback) {
     computeDimensions(&spec->dim);
 
     /* Turn off layers that we don't hit at all */
-    for (i = 0; i < spec->numLayers; i++) {
+    for (i = 0; i < spec->numLayers; i += 1) {
         if (spec->layers[i].isVisible
             && disjointRects(spec->dim.c, spec->layers[i].dim.c)) {
             spec->layers[i].isVisible = 0;

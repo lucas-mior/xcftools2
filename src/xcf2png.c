@@ -54,6 +54,7 @@ static png_infop libpng2 = NULL;
 
 static void
 my_error_callback(png_structp png_ptr, png_const_charp errormsg) {
+    (void)png_ptr;
     FatalUnexpected(_("Libpng error '%s'"), errormsg);
 }
 
@@ -225,6 +226,7 @@ init_output(void) {
 
 static void
 raw_callback(unsigned num, rgba *pixels) {
+    (void)num;
     if (libpng == NULL) {
         init_output();
     }

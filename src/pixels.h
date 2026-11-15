@@ -75,9 +75,9 @@ int degrayPixel(rgba); /* returns -1 for non-gray pixels */
 /* ******************************************************* */
 
 #define TILEXn(dim, tx)                                                        \
-  ((tx) == (dim).tilesx ? (dim).c.r : (dim).c.l + ((tx) * TILE_WIDTH))
+  ((tx) == (int)(dim).tilesx ? (dim).c.r : (dim).c.l + ((tx) * TILE_WIDTH))
 #define TILEYn(dim, ty)                                                        \
-  ((ty) == (dim).tilesy ? (dim).c.b : (dim).c.t + ((ty) * TILE_HEIGHT))
+  ((ty) == (int)(dim).tilesy ? (dim).c.b : (dim).c.t + ((ty) * TILE_HEIGHT))
 
 #if __i386__
 /* This is probably the only common architecture where small constants

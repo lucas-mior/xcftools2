@@ -99,7 +99,7 @@ initTileDirectory(struct tileDimensions *dim, struct xcfTiles *tiles,
      * the bpp value and a list of "level" pointers; but only the
      * first level actually contains data.
      */
-    if (xcfL(ptr) != tiles->params->bpp) {
+    if (xcfL(ptr) != (uint32_t)tiles->params->bpp) {
         FatalBadXCF("%" PRIu32 " bytes per pixel for %s drawable", xcfL(ptr),
                     type);
     }
@@ -379,7 +379,7 @@ copyRLEpixels(rgba *dest, unsigned npixels, xcfptr_t ptr,
         dest[j] = base_pixel;
     }
 
-    for (i = 0; i < params->bpp; i++) {
+    for (i = 0; i < (unsigned)params->bpp; i++) {
         int shift = params->shift[i];
         if (shift < 0) {
             shift = 0;
@@ -613,7 +613,7 @@ getLayerTile(struct xcfLayer *layer, const struct rect *where) {
     }
     if (layer->opacity < 255) {
         const uint8_t *ourtable;
-        int i;
+        unsigned i;
         invalidateSummary(data, ~(TILESUMMARY_CRISP | TILESUMMARY_ALLFULL));
         INIT_SCALETABLE_IF(1);
         ourtable = scaletable[layer->opacity];

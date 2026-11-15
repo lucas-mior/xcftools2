@@ -295,7 +295,7 @@ OPTION('S',--size,(w"x"h) crop image while converting,
   unsigned w,h ;
   int n = 0 ;
   sscanf(optarg,"%ux%u%n",&w,&h,&n) ;
-  if( n && n == strlen(optarg) ) {
+  if( n > 0 && (size_t)n == strlen(optarg) ) {
     if( flatspec.window_mode == AUTOCROP ) flatspec.window_mode = USE_CANVAS ;
     flatspec.window_mode |= MANUAL_CROP ;
     flatspec.dim.width = w ;
@@ -314,7 +314,7 @@ OPTION('O',--offset,(x","y) translate converted part of image,
   int x,y ;
   int n = 0 ;
   sscanf(optarg,"%d,%d%n",&x,&y,&n) ;
-  if( n && n == strlen(optarg) ) {
+  if( n > 0 && (size_t)n == strlen(optarg) ) {
     if( flatspec.window_mode == AUTOCROP ) flatspec.window_mode = USE_CANVAS ;
     flatspec.window_mode |= MANUAL_OFFSET ;
     flatspec.dim.c.l = x ;
@@ -361,7 +361,9 @@ OPTION(300,--mode,(mode) set layer mode,
     if( m > GimpLayerModeEffects_LAST )
       FatalGeneric(20,_("Layer mode '%s' is unknown"),optarg);
   }
+#if defined(ENABLE_NLS)
  found_localized:
+#endif
   lastlayerspec(&flatspec,"--mode")->mode = m ;
   break ;
 }
@@ -372,9 +374,9 @@ OPTION(301,--percent,(n) set opacity in percent,
         ));
 {
   unsigned pct ;
-  int n ;
+  int n = 0 ;
   sscanf(optarg,"%u%n",&pct,&n) ;
-  if( n != strlen(optarg) || pct > 100 )
+  if( n <= 0 || (size_t)n != strlen(optarg) || pct > 100 )
     FatalGeneric(20,_("The argument to --percent is not a percentage"));
   lastlayerspec(&flatspec,"--percent")->opacity = pct * 255 / 100 ;
   break ;
@@ -385,9 +387,9 @@ OPTION(302,--opacity,(n) set opacity in 1/255 units,
         ));
 {
   unsigned alpha ;
-  int n ;
+  int n = 0 ;
   sscanf(optarg,"%u%n",&alpha,&n) ;
-  if( n != strlen(optarg) || alpha > 255 )
+  if( n <= 0 || (size_t)n != strlen(optarg) || alpha > 255 )
     FatalGeneric(20,_("The argument to --opacity is not a number "
                      "between 0 and 255"));
   lastlayerspec(&flatspec,"--percent")->opacity = alpha ;
