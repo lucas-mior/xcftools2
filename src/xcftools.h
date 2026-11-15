@@ -91,25 +91,25 @@ void free_or_close_xcf(void);
 /* ****************************************************************** */
 /* utils.c */
 
-extern const char *progname;
-extern int verbose_flag;
+extern char *progname;
+extern int32 verbose_flag;
 
-void *xcfmalloc(size_t size);
+void *xcfmalloc(int64 size);
 void xcffree(void *);
 
-noreturn void FatalGeneric(int status, const char *format, ...)
+noreturn void FatalGeneric(int32 status, char *format, ...)
     ATTR_PRINTF(2, 3);
-noreturn void FatalUnexpected(const char *format, ...)
+noreturn void FatalUnexpected(char *format, ...)
     ATTR_PRINTF(1, 2);
-noreturn void FatalBadXCF(const char *format, ...)
+noreturn void FatalBadXCF(char *format, ...)
     ATTR_PRINTF(1, 2);
-noreturn void FatalUnsupportedXCF(const char *format, ...)
+noreturn void FatalUnsupportedXCF(char *format, ...)
     ATTR_PRINTF(1, 2);
 
 noreturn void gpl_blurb(void);
 
-FILE *openout(const char *);
-void closeout(FILE *, const char *);
+FILE *openout(char *);
+void closeout(FILE *, char *);
 
 typedef struct Rect {
     int64 t;
@@ -130,7 +130,7 @@ extern uint8 *xcf_file;
 extern size_t xcf_length;
 extern int use_utf8;
 
-void xcfCheckspace(XcfPtr addr, int spaceafter, const char *format, ...)
+void xcfCheckspace(XcfPtr addr, int32 spaceafter, char *format, ...)
     ATTR_PRINTF(3, 4);
 XcfPtr xcf_offset(XcfPtr addr, int spaceafter);
 

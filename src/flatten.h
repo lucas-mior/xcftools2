@@ -32,8 +32,8 @@ typedef struct FlattenSpec {
     int numLayers;
     XcfLayer *layers;
 
-    const char *transmap_filename;
-    const char *output_filename;
+    char *transmap_filename;
+    char *output_filename;
     enum out_color_mode {
         COLOR_BY_FILENAME,
         COLOR_BY_CONTENTS,
