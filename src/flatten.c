@@ -16,12 +16,10 @@
  * credit for writing it, in whichever way you find proper and customary.
  */
 
+#include "cbase.h"
+#include "xcftools.h"
 #include "flatten.h"
 #include "pixels.h"
-#include "xcftools.h"
-#include <assert.h>
-#include <stdlib.h>
-#include <string.h>
 
 static Rgba XCF_NOINLINE XCF_CONST_FN
 composite_one(Rgba bot, Rgba top) {
@@ -35,7 +33,7 @@ composite_one(Rgba bot, Rgba top) {
         /* This peculiar combination of ^ and - makes the GCC code
          * generator for i386 particularly happy.
          */
-        tfrac = (256 * ALPHA(top) - 1) / alpha;
+        tfrac = (256*ALPHA(top) - 1) / alpha;
         /* Tfrac is the fraction of the coposited pixel's covered area
          * that comes from the top pixel.
          * For mathematical accuracy we ought to scale by 255 and
@@ -78,7 +76,7 @@ composite_one(Rgba bot, Rgba top) {
  * merge_normal() will share ownership of top.
  * Return: may be shared.
  */
-static Tile *XCF_NOINLINE
+static XCF_NOINLINE Tile *
 merge_normal(Tile *bot, Tile *top) {
     unsigned i;
     assertTileCompatibility(bot, top);
@@ -116,8 +114,8 @@ merge_normal(Tile *bot, Tile *top) {
                 if (FULLALPHA(top->pixels[i]) || NULLALPHA(bot->pixels[i])) {
                     bot->pixels[i] = top->pixels[i];
                 } else {
-                    bot->pixels[i]
-                        = composite_one(bot->pixels[i], top->pixels[i]);
+                    bot->pixels[i] =
+                        composite_one(bot->pixels[i], top->pixels[i]);
                 }
             }
         }
@@ -160,7 +158,7 @@ ucombine_MULTIPLY(uint8 bot, uint8 top) {
 
 exotic_combinator
 ucombine_DIVIDE(uint8 bot, uint8 top) {
-    int result = (int)bot * 256 / (1 + top);
+    int result = (int)bot*256 / (1 + top);
     return result >= 256 ? 255 : result;
 }
 
@@ -173,7 +171,7 @@ ucombine_SCREEN(uint8 bot, uint8 top) {
 exotic_combinator
 ucombine_OVERLAY(uint8 bot, uint8 top) {
     return scaletable[bot][bot]
-           + 2 * scaletable[top][scaletable[bot][255 - bot]];
+           + 2*scaletable[top][scaletable[bot][255 - bot]];
     /* This strange formula is equivalent to
      *   (1-top)*(bot^2) + top*(1-(1-top)^2)
      * that is, the top value is used to interpolate between
@@ -197,9 +195,9 @@ ucombine_BURN(uint8 bot, uint8 top) {
 exotic_combinator
 ucombine_HARDLIGHT(uint8 bot, uint8 top) {
     if (top >= 128) {
-        return 255 ^ scaletable[255 - bot][2 * (255 - top)];
+        return 255 ^ scaletable[255 - bot][2*(255 - top)];
     } else {
-        return scaletable[bot][2 * top];
+        return scaletable[bot][2*top];
     }
     /* The code that implements "hardlight" in Gimp 2.2.10 has some
      * rounding errors, but this is undoubtedly what is meant.
@@ -263,22 +261,24 @@ RGBtoHSV(Rgba rgb, Hsv *hsv) {
  * merge_exotic() reads but does not free top.
  */
 static void XCF_NOINLINE
-merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
+merge_exotic(Tile *bot, Tile *top, GimpLayerModeEffects mode) {
     unsigned i;
     assertTileCompatibility(bot, top);
-    if ((bot->summary & TILESUMMARY_ALLNULL) != 0) {
+    if (bot->summary & TILESUMMARY_ALLNULL) {
         return;
     }
-    if ((top->summary & TILESUMMARY_ALLNULL) != 0) {
+    if (top->summary & TILESUMMARY_ALLNULL) {
         return;
     }
-    assert(bot->refcount == 1);
+    ASSERT(bot->refcount == 1);
     /* The transparency status of bot never changes */
 
     INIT_SCALETABLE_IF(1);
 
     for (i = 0; i < top->count; i += 1) {
-        uint32 RED, GREEN, BLUE;
+        uint32 RED;
+        uint32 GREEN;
+        uint32 BLUE;
         if (NULLALPHA(bot->pixels[i]) || NULLALPHA(top->pixels[i])) {
             continue;
         }
@@ -314,7 +314,8 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
         case GIMP_SATURATION_MODE:
         case GIMP_VALUE_MODE:
         case GIMP_COLOR_MODE: {
-            static Hsv hsvTop, hsvBot;
+            static Hsv hsvTop;
+            static Hsv hsvBot;
             RGBtoHSV(top->pixels[i], &hsvTop);
             if (mode == GIMP_HUE_MODE && hsvTop.ch1 == hsvTop.ch3) {
                 continue;
@@ -322,9 +323,9 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
             RGBtoHSV(bot->pixels[i], &hsvBot);
             if (mode == GIMP_VALUE_MODE) {
                 if (hsvBot.ch3) {
-                    hsvBot.ch1 = (hsvBot.ch1 * hsvTop.ch3 + hsvBot.ch3 / 2)
+                    hsvBot.ch1 = (hsvBot.ch1*hsvTop.ch3 + hsvBot.ch3 / 2)
                                  / hsvBot.ch3;
-                    hsvBot.ch2 = (hsvBot.ch2 * hsvTop.ch3 + hsvBot.ch3 / 2)
+                    hsvBot.ch2 = (hsvBot.ch2*hsvTop.ch3 + hsvBot.ch3 / 2)
                                  / hsvBot.ch3;
                     hsvBot.ch3 = hsvTop.ch3;
                 } else {
@@ -345,7 +346,7 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
                     if (hsvTop.ch3 == 0) {
                         hsvBot.ch1 = hsvBot.ch3; /* Black has no saturation */
                     } else {
-                        hsvBot.ch1 = (hsvTop.ch1 * hsvBot.ch3 + hsvTop.ch3 / 2)
+                        hsvBot.ch1 = (hsvTop.ch1*hsvBot.ch3 + hsvTop.ch3 / 2)
                                      / hsvTop.ch3;
                     }
                 } else if (mode == GIMP_COLOR_MODE) {
@@ -362,32 +363,30 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
                     }
                     L = hsvBot.ch1 + hsvBot.ch3;
                     if (L < 256) {
-                        /* Ideally we want to compute L/2 * (1-sNum/sDenom)
+                        /* Ideally we want to compute L/2*(1-sNum/sDenom)
                          * But shuffle this a bit so we can use integer
                          * arithmetic. The "-1" in the rounding prevents us from
                          * ending up with ch1 > ch3.
                          */
-                        hsvBot.ch1
-                            = (L * (sDenom - sNum) + sDenom - 1) / (2 * sDenom);
+                        hsvBot.ch1 =
+                            (L*(sDenom - sNum) + sDenom - 1) / (2*sDenom);
                         hsvBot.ch3 = L - hsvBot.ch1;
                     } else {
-                        /* Here our goal is 255 - (510-L)/2 * (1-sNum/sDenom) */
-                        hsvBot.ch3
-                            = 255
-                              - ((510 - L) * (sDenom - sNum) + sDenom - 1)
-                                    / (2 * sDenom);
+                        /* Here our goal is 255 - (510-L)/2*(1-sNum/sDenom) */
+                        unsigned numerator =
+                            (510 - L)*(sDenom - sNum) + sDenom - 1;
+                        hsvBot.ch3 = 255 - numerator/(2*sDenom);
                         hsvBot.ch1 = L - hsvBot.ch3;
                     }
-                    assert(hsvBot.ch3 <= 255);
-                    assert(hsvBot.ch3 >= hsvBot.ch1);
+                    ASSERT_LE(hsvBot.ch3, 255);
+                    ASSERT_GE_VAR(hsvBot.ch3, hsvBot.ch1);
                 }
                 if (mfDenom == 0) {
                     hsvBot.ch2 = hsvBot.ch1;
                 } else {
-                    hsvBot.ch2
-                        = hsvBot.ch1
-                          + (mfNum * (hsvBot.ch3 - hsvBot.ch1) + mfDenom / 2)
-                                / mfDenom;
+                    unsigned numerator =
+                        mfNum*(hsvBot.ch3 - hsvBot.ch1) + mfDenom/2;
+                    hsvBot.ch2 = hsvBot.ch1 + numerator/mfDenom;
                 }
             }
             switch (hsvBot.hue) {
@@ -429,12 +428,12 @@ merge_exotic(Tile *bot, const Tile *top, GimpLayerModeEffects mode) {
             unsigned tfrac = ALPHA(top->pixels[i]);
             if (!FULLALPHA(bp)) {
                 unsigned pseudotop = (tfrac < ALPHA(bp) ? tfrac : ALPHA(bp));
-                unsigned alpha
-                    = 255 ^ scaletable[255 - ALPHA(bp)][255 - pseudotop];
-                tfrac = (256 * pseudotop - 1) / alpha;
+                unsigned alpha =
+                    255 ^ scaletable[255 - ALPHA(bp)][255 - pseudotop];
+                tfrac = (256*pseudotop - 1) / alpha;
             }
-            bot->pixels[i]
-                = (bp & (255 << ALPHA_SHIFT))
+            bot->pixels[i] =
+                (bp & (255 << ALPHA_SHIFT))
                   + ((Rgba)scaletable[tfrac][RED] << RED_SHIFT)
                   + ((Rgba)scaletable[tfrac][GREEN] << GREEN_SHIFT)
                   + ((Rgba)scaletable[tfrac][BLUE] << BLUE_SHIFT)
@@ -453,7 +452,7 @@ static void
 dissolveTile(Tile *tile) {
     unsigned i;
     TileSummary summary;
-    assert(tile->refcount == 1);
+    ASSERT(tile->refcount == 1);
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
     }
@@ -464,7 +463,7 @@ dissolveTile(Tile *tile) {
             summary &= ~TILESUMMARY_ALLNULL;
         } else if (NULLALPHA(tile->pixels[i])) {
             summary &= ~TILESUMMARY_ALLFULL;
-        } else if (ALPHA(tile->pixels[i]) > rand() % 0xFF) {
+        } else if (ALPHA(tile->pixels[i]) > (uint32)rand_int() % 0xFF) {
             tile->pixels[i] |= 255 << ALPHA_SHIFT;
             summary &= ~TILESUMMARY_ALLNULL;
         } else {
@@ -479,7 +478,7 @@ static void
 roundAlpha(Tile *tile) {
     unsigned i;
     TileSummary summary;
-    assert(tile->refcount == 1);
+    ASSERT(tile->refcount == 1);
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
     }
@@ -504,7 +503,8 @@ static Tile *
 flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
     Tile *tile;
 
-    while (nlayers--) {
+    while (nlayers > 0) {
+        nlayers -= 1;
         if (tile_summary(top) & TILESUMMARY_ALLFULL) {
             return top;
         }
@@ -521,17 +521,18 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
         switch (spec->layers[nlayers].mode) {
         case GIMP_NORMAL_NOPARTIAL_MODE:
             roundAlpha(tile);
-            /* fall through */
-            if (0) {
-            case GIMP_DISSOLVE_MODE:
-                dissolveTile(tile);
-                /* fall through */
-            }
+            top = merge_normal(tile, top);
+            break;
+        case GIMP_DISSOLVE_MODE:
+            dissolveTile(tile);
+            top = merge_normal(tile, top);
+            break;
         case GIMP_NORMAL_MODE:
             top = merge_normal(tile, top);
             break;
         default: {
-            Tile *below, *above;
+            Tile *below;
+            Tile *above;
             unsigned i;
             if (!(top->summary & TILESUMMARY_ALLNULL)) {
                 Rgba tile_or = 0;
@@ -565,12 +566,12 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
                         above->pixels[i] = 0;
                     }
                 }
-                above->summary
-                    = TILESUMMARY_UPTODATE + TILESUMMARY_CRISP + summary;
+                above->summary =
+                    TILESUMMARY_UPTODATE + TILESUMMARY_CRISP + summary;
             }
             below = flattenTopdown(spec, above, nlayers, where);
             if (below->refcount > 1) {
-                assert(below == top);
+                ASSERT(below == top);
                 /* This can only happen if 'below' is a copy of 'top'
                  * THROUGH 'above', which in turn means that none of all
                  * this is visible after all. So just free it and return 'top'.
@@ -624,8 +625,8 @@ addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
                 }
             }
         }
-        tile->summary
-            = TILESUMMARY_UPTODATE + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
+        tile->summary =
+            TILESUMMARY_UPTODATE + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
         return;
     }
     if (!FULLALPHA(spec->default_pixel)) {
@@ -638,16 +639,14 @@ addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
         for (i = 0; i < tile->count; i += 1) {
             if (NULLALPHA(tile->pixels[i])) {
                 tile->pixels[i] = spec->default_pixel;
-            } else if (FULLALPHA(tile->pixels[i]))
-                ;
-            else {
-                tile->pixels[i]
-                    = composite_one(spec->default_pixel, tile->pixels[i]);
+            } else if (!FULLALPHA(tile->pixels[i])) {
+                tile->pixels[i] =
+                    composite_one(spec->default_pixel, tile->pixels[i]);
             }
         }
 
-        tile->summary
-            = TILESUMMARY_UPTODATE + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
+        tile->summary =
+            TILESUMMARY_UPTODATE + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
     }
 }
 
@@ -662,7 +661,7 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
     Tile *tile;
     static Tile toptile;
 
-    toptile.count = TILE_HEIGHT * TILE_WIDTH;
+    toptile.count = TILE_HEIGHT*TILE_WIDTH;
     fill_tile(&toptile, 0);
 
     for (where.t = spec->dim.c.t; where.t < spec->dim.c.b; where.t = where.b) {
@@ -672,7 +671,7 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
         }
         nrows = where.b - where.t;
         for (y = 0; y < nrows; y += 1) {
-            rows[y] = xcfmalloc(4 * (spec->dim.c.r - spec->dim.c.l));
+            rows[y] = xcfmalloc(4*(spec->dim.c.r - spec->dim.c.l));
         }
 
         for (where.l = spec->dim.c.l; where.l < spec->dim.c.r;
@@ -683,13 +682,13 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
             }
             ncols = where.r - where.l;
 
-            toptile.count = ncols * nrows;
+            toptile.count = ncols*nrows;
             toptile.refcount = 2; /* For bug checking */
-            assert(toptile.summary
+            ASSERT(toptile.summary
                    == TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL
                           + TILESUMMARY_CRISP);
             tile = flattenTopdown(spec, &toptile, spec->numLayers, &where);
-            toptile.refcount--; /* addBackground may change destructively */
+            toptile.refcount -= 1; /* addBackground may change destructively */
             addBackground(spec, tile, ncols);
 
             for (i = 0; i < tile->count; i += 1) {
@@ -698,8 +697,8 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
                 }
             }
             for (y = 0; y < nrows; y += 1) {
-                memcpy(rows[y] + (where.l - spec->dim.c.l),
-                       tile->pixels + y * ncols, ncols * 4);
+                memcpy64(rows[y] + (where.l - spec->dim.c.l),
+                         tile->pixels + y*ncols, ncols*4);
             }
 
             if (tile == &toptile) {
@@ -714,24 +713,25 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
     }
 }
 
-static Rgba **collectPointer;
+static Rgba **collect_pointer;
 
 static void
 collector(unsigned num, Rgba *row) {
     (void)num;
-    *collectPointer++ = row;
+    *collect_pointer = row;
+    collect_pointer += 1;
 }
 
 Rgba **
 flatten_all(FlattenSpec *spec) {
-    Rgba **rows = xcfmalloc(spec->dim.height * sizeof(Rgba *));
+    Rgba **rows = xcfmalloc(spec->dim.height*SIZEOF(Rgba *));
     if (verbose_flag) {
-        fprintf(stderr, _("Flattening image ..."));
+        fmt_fprintf(stderr, _("Flattening image ..."));
     }
-    collectPointer = rows;
+    collect_pointer = rows;
     flattenIncrementally(spec, collector);
     if (verbose_flag) {
-        fprintf(stderr, "\n");
+        fmt_fprintf(stderr, "\n");
     }
     return rows;
 }
