@@ -9,7 +9,7 @@
 #include <stdlib.h>
 
 void
-makepixel(int x,int y,int *r,int *g,int *b,int *a) {
+makepixel(int x, int y, int *r, int *g, int *b, int *a) {
   double yy = 2*(double)y/(TEST_IMAGE_HEIGHT-1) - 1 ;
   double xx = 2*(double)x/(TEST_IMAGE_WIDTH-1) - 1 ;
   double rad = sqrt(xx*xx+yy*yy) ;
