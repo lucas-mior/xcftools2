@@ -57,7 +57,7 @@ my $mansection = '1i' ;
 my @desc ;
 my $optstring = "" ;
 
-print OUTFILE "#ifdef HAVE_GETOPT_LONG\n" ;
+print OUTFILE "#if defined(HAVE_GETOPT_LONG)\n" ;
 print OUTFILE "static const struct option longopts[] = {\n" ;
 
 my $manref = undef ;
@@ -76,7 +76,7 @@ while( <INFILE> ) {
             my $long = $l ;
             $long =~ s/^--//
                 or print STDERR "Long option $long should have dashes\n" ;
-            print OUTFILE "\t{ \"$long\", ",$hasarg ? 1 : 0,", 0, $short},\n" ;
+            print OUTFILE "    {\"$long\", ", $hasarg ? 1 : 0, ", 0, $short},\n";
         }
         if( $short =~ s/^\s*'(.)'\s*$/-$1/ ) {
             unshift @long, $short ;
@@ -116,14 +116,14 @@ while( <INFILE> ) {
         $mansection = $1 ;
     }
 }
-print OUTFILE "{0}};\n" ;
+print OUTFILE "    {0}\n};\n";
 print OUTFILE "#define LONGALT(s) \" (\" s \")\"\n" ;
 print OUTFILE "#else\n" ;
 print OUTFILE "#define LONGALT(s) \"\"\n" ;
 print OUTFILE "#endif\n" ;
 close INFILE or die "Option preprocessing failed for $target\n" ;
 
-print OUTFILE "static void\nopt_usage(FILE *f)\n{\n" ;
+print OUTFILE "static void\nopt_usage(FILE *f) {\n";
 my %d15plus ;
 my $longest = 2 ;
 for my $desc ( @desc ) {
@@ -137,32 +137,33 @@ for my $desc ( @desc ) {
         $longest = $l if $longest < length $l ;
     }
 }
-print OUTFILE "  int i = $longest;\n  int j;\n" ;
+print OUTFILE "    int32 i = $longest;\n    int32 j;\n";
 
 for my $d15 ( sort keys %d15plus ) {
-    print OUTFILE "  j=strlen(_(\"$d15\"))+$d15plus{$d15}; if( j>i ) i=j;\n" ;
+    print OUTFILE "    j = strlen32(_(\"$d15\")) + $d15plus{$d15};\n";
+    print OUTFILE "    if (j > i) {\n        i = j;\n    }\n";
 }
 for my $desc ( @desc ) {
     unless( ref $desc ) {
-        print OUTFILE "  fprintf(f,\"%s:\\n\",_(\"$desc\"));\n"
+        print OUTFILE "    fmt_fprintf(f, \"%s:\\n\", _(\"$desc\"));\n"
             if $desc ;
         next ;
     }
     my ($optname,$d15,$helptext,$alternative) = @$desc ;
     my $d1l = length($optname) ;
-    print OUTFILE ("  fprintf(f,\"  ",$optname);
-    my $f2a = "i-$d1l,\"\"" ;
+    print OUTFILE ("    fmt_fprintf(f,\"  ",$optname);
+    my $f2a = "i - $d1l, \"\"";
     if( $d15 ) {
         print OUTFILE " " ;
-        $f2a = "i-".($d1l+1).",_(\"$d15\")" ;
+        $f2a = "i - ".($d1l+1).", _(\"$d15\")";
     }
     print OUTFILE "%-*s %s" ;
     if( $alternative ) {
         print OUTFILE "\" LONGALT(\"$alternative\") \"";
     }
-    print OUTFILE "\\n\",$f2a,\n    _(\"$helptext\"));\n" ;
+    print OUTFILE "\\n\", $f2a,\n                _(\"$helptext\"));\n";
 }
-print OUTFILE "}\n" ;
+print OUTFILE "    return;\n}\n";
 print OUTFILE "#undef LONGALT\n" ;
 print OUTFILE "#define OPTSTRING \"$optstring\"\n" ;
 close OUTFILE
