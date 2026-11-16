@@ -164,6 +164,13 @@ init_layer(XcfLayer *layer) {
                       (char *)_(showGimpImageType(layer->type)));
     layer->mask.params = &convertChannel;
     initTileDirectory(&layer->dim, &layer->mask, "layer mask");
+    for (XcfEffect *effect = layer->effects; effect; effect = effect->next) {
+        effect->mask.params = &convertChannel;
+        if (effect->mask.hierarchy != 0) {
+            initTileDirectory(&effect->mask_dim, &effect->mask, "effect mask");
+        }
+    }
+    prepare_layer_effects(layer);
 }
 
 /* ****************************************************************** */
@@ -456,8 +463,8 @@ tile_pointer_at(TileDimensions *dim, XcfTiles *tiles, int32 tx, int32 ty) {
     return row[tx];
 }
 
-static Tile *
-getMaskOrLayerTile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
+Tile *
+read_drawable_tile(TileDimensions *dim, XcfTiles *tiles, Rect want) {
     Tile *tile = new_tile(want);
     Rect area = want;
     int64 width = want.r - want.l;
@@ -555,18 +562,21 @@ Tile *
 getLayerTile(XcfLayer *layer, Rect *where) {
     Tile *data;
 
-    if (disjointRects(*where, layer->dim.c) || layer->opacity == 0) {
+    if (disjointRects(*where, layer->render_bounds) || layer->opacity == 0) {
         data = new_tile(*where);
         fill_tile(data, 0);
         return data;
     }
 
-    data = getMaskOrLayerTile(&layer->dim, &layer->pixels, *where);
-    if (data->summary & TILESUMMARY_ALLNULL) {
+    data = read_drawable_tile(&layer->dim, &layer->pixels, *where);
+    if (layer->effects) {
+        apply_dropshadow_tile(layer, data, where);
+    }
+    if (tile_summary(data) & TILESUMMARY_ALLNULL) {
         return data;
     }
     if (layer->hasMask) {
-        Tile *mask = getMaskOrLayerTile(&layer->dim, &layer->mask, *where);
+        Tile *mask = read_drawable_tile(&layer->dim, &layer->mask, *where);
         apply_mask(data, mask);
     }
     if (layer->opacity < 255) {

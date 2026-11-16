@@ -499,7 +499,7 @@ build_program() {
         -DTESTING_enums=0 -DTESTING_table=0 -DTESTING_nlsini=0 \
         -DTESTING_flatspec=0 -DTESTING_flatten=0 \
         -DTESTING_io_unix=0 -DTESTING_palette=0 \
-        -DTESTING_pixels=0 -DTESTING_scaletab=0 \
+        -DTESTING_pixels=0 -DTESTING_effects=0 -DTESTING_scaletab=0 \
         -DTESTING_utils=0 -DTESTING_xcf_general=0 \
         "$project_dir/cbase/cbase.c" "$@" \
         -o "$build_tmp" $LDFLAGS $program_libs $ICONV_LIBS \
@@ -544,7 +544,7 @@ build_binaries() {
     mkdir -p bin
     common_sources='src/io-unix.c src/enums.c src/xcf-general.c
 src/utils.c src/nlsini.c'
-    pixel_sources='src/pixels.c src/flatten.c src/flatspec.c
+    pixel_sources='src/pixels.c src/effects.c src/flatten.c src/flatspec.c
 src/scaletab.c src/table.c'
 
     # Split the fixed source lists into separate compiler arguments.

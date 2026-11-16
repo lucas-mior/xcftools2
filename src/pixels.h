@@ -127,5 +127,8 @@ void fill_tile(Tile *, Rgba);
 void apply_mask(Tile *tile, Tile *mask);
 
 Tile *getLayerTile(XcfLayer *, Rect *);
+Tile *read_drawable_tile(TileDimensions *, XcfTiles *, Rect);
+void prepare_layer_effects(XcfLayer *);
+void apply_dropshadow_tile(XcfLayer *, Tile *, Rect *);
 
 #endif /* PIXELS_H */

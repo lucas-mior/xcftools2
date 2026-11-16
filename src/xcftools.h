@@ -169,6 +169,31 @@ typedef struct XcfTiles {
     XcfPtr hierarchy;
 } XcfTiles;
 
+typedef struct XcfEffect {
+    struct XcfEffect *next;
+    char *name;
+    char *operation;
+    char *version;
+    bool visible;
+    uint32 mode;
+    uint32 composite_mode;
+    uint32 region;
+    double opacity;
+    double x;
+    double y;
+    double radius;
+    double grow_radius;
+    double shadow_opacity;
+    int32 grow_shape;
+    double color[4];
+    TileDimensions mask_dim;
+    XcfTiles mask;
+    double mask_opacity;
+    Rect bounds;
+    Rect cache_bounds;
+    float *alpha;
+} XcfEffect;
+
 typedef struct XcfLayer {
     TileDimensions dim;
     const char *name;
@@ -183,6 +208,8 @@ typedef struct XcfLayer {
     int isGroup;
     uint32 pathLength;
     uint32 *path;
+    XcfEffect *effects;
+    Rect render_bounds;
 } XcfLayer;
 
 typedef struct XcfImage {
@@ -198,6 +225,12 @@ typedef struct XcfImage {
 } XcfImage;
 
 extern XcfImage XCF;
+
+// GIMP 3.0 filter properties are absent from the bundled legacy enum.
+#define PROP_FLOAT_OPACITY 33
+#define PROP_COMPOSITE_MODE 35
+#define PROP_FILTER_REGION 44
+#define PROP_FILTER_ARGUMENT 45
 
 // Modern XCF modes are distinct from the obsolete GIMP layer-mode enum.
 #define XCF_MODERN_MODE_OFFSET 1024

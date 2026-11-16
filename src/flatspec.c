@@ -188,17 +188,17 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
                     spec->dim = spec->layers[i].dim;
                     first = false;
                 } else {
-                    if (spec->dim.c.l > spec->layers[i].dim.c.l) {
-                        spec->dim.c.l = spec->layers[i].dim.c.l;
+                    if (spec->dim.c.l > spec->layers[i].render_bounds.l) {
+                        spec->dim.c.l = spec->layers[i].render_bounds.l;
                     }
-                    if (spec->dim.c.r < spec->layers[i].dim.c.r) {
-                        spec->dim.c.r = spec->layers[i].dim.c.r;
+                    if (spec->dim.c.r < spec->layers[i].render_bounds.r) {
+                        spec->dim.c.r = spec->layers[i].render_bounds.r;
                     }
-                    if (spec->dim.c.t > spec->layers[i].dim.c.t) {
-                        spec->dim.c.t = spec->layers[i].dim.c.t;
+                    if (spec->dim.c.t > spec->layers[i].render_bounds.t) {
+                        spec->dim.c.t = spec->layers[i].render_bounds.t;
                     }
-                    if (spec->dim.c.b < spec->layers[i].dim.c.b) {
-                        spec->dim.c.b = spec->layers[i].dim.c.b;
+                    if (spec->dim.c.b < spec->layers[i].render_bounds.b) {
+                        spec->dim.c.b = spec->layers[i].render_bounds.b;
                     }
                 }
             }
@@ -230,7 +230,7 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
     /* Turn off layers that we don't hit at all */
     for (i = 0; i < spec->numLayers; i += 1) {
         if (spec->layers[i].isVisible
-            && disjointRects(spec->dim.c, spec->layers[i].dim.c)) {
+            && disjointRects(spec->dim.c, spec->layers[i].render_bounds)) {
             spec->layers[i].isVisible = 0;
         }
     }

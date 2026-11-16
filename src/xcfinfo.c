@@ -141,6 +141,13 @@ main(int argc, char **argv) {
         }
 
         fmt_printf("%s\n", XCF.layers[i].name);
+        for (XcfEffect *effect = XCF.layers[i].effects; effect;
+             effect = effect->next) {
+            fmt_printf("    %c effect %s (%s)%s\n",
+                       effect->visible ? '+' : '-', effect->name,
+                       effect->operation,
+                       effect->mask.hierarchy ? "/mask" : "");
+        }
     }
 
     return 0;

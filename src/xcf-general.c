@@ -308,6 +308,225 @@ xcf_layer_mode_name(enum GimpLayerModeEffects mode) {
     return showGimpLayerModeEffects(mode);
 }
 
+static double
+xcf_float(XcfPtr ptr) {
+    uint32 bits;
+    float value;
+
+    xcfCheckspace(ptr, 4, "(XCF float)");
+    bits = xcfL(ptr);
+    memcpy64(&value, &bits, SIZEOF(value));
+    return value;
+}
+
+static void
+xcf_effect_argument(XcfEffect *effect, XcfPtr ptr, uint32 length) {
+    XcfPtr end = ptr + length;
+    char *name;
+
+    if (length < 4 || xcfL(ptr) > length - 4) {
+        FatalBadXCF("Invalid effect argument name");
+    }
+    name = xcf_string(ptr, &ptr);
+    uint32 type;
+    double value;
+
+    if (ptr > end || end - ptr < 4) {
+        FatalBadXCF("Short effect argument");
+    }
+    type = xcfL(ptr);
+    ptr += 4;
+    if (strequal(name, "color")) {
+        if (type != 8) {
+            FatalUnsupportedXCF("Unexpected effect color argument type");
+        }
+        {
+            char *format;
+            uint32 count;
+            double components[4] = {0, 0, 0, 1,};
+            int32 n;
+
+            if (ptr > end || end - ptr < 4
+                || xcfL(ptr) > end - ptr - 4) {
+                FatalBadXCF("Invalid effect color format");
+            }
+            format = xcf_string(ptr, &ptr);
+            if (ptr > end || end - ptr < 4) {
+                FatalBadXCF("Short effect color");
+            }
+            count = xcfL(ptr);
+            ptr += 4;
+            if (count > end - ptr || count % 4 != 0 || count > 16) {
+                FatalBadXCF("Invalid effect color data");
+            }
+            n = count / 4;
+            for (int32 i = 0; i < n; i += 1) {
+                uint32 bits;
+                float component;
+                XcfPtr at = ptr + 4*i;
+
+                xcfCheckspace(at, 4, "(effect color float)");
+                bits = (uint32)xcf_file[at] | ((uint32)xcf_file[at + 1] << 8)
+                       | ((uint32)xcf_file[at + 2] << 16)
+                       | ((uint32)xcf_file[at + 3] << 24);
+                memcpy64(&component, &bits, SIZEOF(component));
+                components[i] = component;
+            }
+            if (strequal(format, "HSV float")
+                || strequal(format, "HSVA float")) {
+                double hue = components[0]*6;
+                double sat = components[1];
+                double val = components[2];
+                double chroma = val*sat;
+                double mid;
+                double r = 0;
+                double g = 0;
+                double b = 0;
+                int32 sector;
+
+                // HSV hue is cyclic; floats are stored in native byte order.
+                if (hue < 0 || hue > 6 || sat < 0 || sat > 1) {
+                    FatalUnsupportedXCF("Unsupported drop shadow HSV color");
+                }
+                sector = (int32)hue;
+                if (sector >= 6) {
+                    sector = 0;
+                }
+                mid = chroma*(1 - (hue - (int32)hue));
+                if (sector == 0) { r = chroma; g = chroma - mid; }
+                if (sector == 1) { r = mid; g = chroma; }
+                if (sector == 2) { g = chroma; b = chroma - mid; }
+                if (sector == 3) { g = mid; b = chroma; }
+                if (sector == 4) { r = chroma - mid; b = chroma; }
+                if (sector == 5) { r = chroma; b = mid; }
+                effect->color[0] = r + val - chroma;
+                effect->color[1] = g + val - chroma;
+                effect->color[2] = b + val - chroma;
+            } else if (strequal(format, "R'G'B'A float")
+                       || strequal(format, "RGBA float")
+                       || strequal(format, "R'G'B' float")
+                       || strequal(format, "RGB float")) {
+                for (int32 i = 0; i < 3; i += 1) {
+                    effect->color[i] = components[i];
+                }
+            } else {
+                FatalUnsupportedXCF("Unsupported drop shadow color format '%s'",
+                                    format);
+            }
+            effect->color[3] = n == 4 ? components[3] : 1;
+        }
+        return;
+    }
+    if (end - ptr != 4 || (type != 3 && type != 1 && type != 5)) {
+        FatalUnsupportedXCF("Unsupported drop shadow argument '%s'", name);
+    }
+    value = type == 3 ? xcf_float(ptr) : (int32)xcfL(ptr);
+    if (strequal(name, "x")) {
+        effect->x = value;
+    } else if (strequal(name, "y")) {
+        effect->y = value;
+    } else if (strequal(name, "radius")) {
+        effect->radius = value;
+    } else if (strequal(name, "grow-radius")) {
+        effect->grow_radius = value;
+    } else if (strequal(name, "grow-shape")) {
+        effect->grow_shape = (int32)value;
+    } else if (strequal(name, "opacity")) {
+        effect->shadow_opacity = value;
+    } else {
+        FatalUnsupportedXCF("Unknown drop shadow argument '%s'", name);
+    }
+}
+
+static XcfEffect *
+xcf_read_effect(XcfPtr ptr) {
+    XcfEffect *effect = xcfmalloc(SIZEOF(*effect));
+    XcfPtr data;
+    int32 type;
+
+    *effect = (XcfEffect){0};
+    effect->name = xcf_string(ptr, &ptr);
+    xcf_string(ptr, &ptr);
+    effect->operation = xcf_string(ptr, &ptr);
+    if (XCF.version >= 22) {
+        effect->version = xcf_string(ptr, &ptr);
+    }
+    effect->visible = true;
+    effect->mode = 28;
+    effect->composite_mode = 1;
+    effect->region = 1;
+    effect->opacity = 1;
+    effect->shadow_opacity = 0.5;
+    effect->radius = 10;
+    effect->grow_shape = 1;
+    effect->color[3] = 1;
+    effect->mask_opacity = 1;
+    while ((type = xcf_next_prop(&ptr, &data)) != PROP_END) {
+        uint32 length = xcfL(data - 4);
+
+        if ((type == PROP_VISIBLE || type == PROP_MODE
+             || type == PROP_FLOAT_OPACITY || type == PROP_FILTER_REGION
+             || type == PROP_COMPOSITE_MODE) && length < 4) {
+            FatalBadXCF("Short layer effect property");
+        }
+        switch (type) {
+        case PROP_VISIBLE:
+            effect->visible = xcfL(data) != 0;
+            break;
+        case PROP_MODE:
+            effect->mode = xcfL(data);
+            break;
+        case PROP_FLOAT_OPACITY:
+            effect->opacity = xcf_float(data);
+            break;
+        case PROP_FILTER_REGION:
+            effect->region = xcfL(data);
+            break;
+        case PROP_COMPOSITE_MODE:
+            effect->composite_mode = xcfL(data);
+            break;
+        case PROP_FILTER_ARGUMENT:
+            if (strequal(effect->operation, "gegl:dropshadow")) {
+                xcf_effect_argument(effect, data, length);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    effect->mask.hierarchy = xcf_offset(ptr, 8);
+    effect->mask.tileptrs = NULL;
+    if (effect->mask.hierarchy != 0) {
+        XcfPtr channel = effect->mask.hierarchy;
+
+        effect->mask_dim.width = xcfL(channel);
+        effect->mask_dim.height = xcfL(channel + 4);
+        effect->mask_dim.c.l = 0;
+        effect->mask_dim.c.t = 0;
+        channel += 8;
+        xcf_string(channel, &channel);
+        while ((type = xcf_next_prop(&channel, &data)) != PROP_END) {
+            uint32 length = xcfL(data - 4);
+
+            if ((type == PROP_OFFSETS && length < 8)
+                || ((type == PROP_OPACITY || type == PROP_FLOAT_OPACITY)
+                    && length < 4)) {
+                FatalBadXCF("Short effect mask property");
+            }
+            if (type == PROP_OFFSETS) {
+                effect->mask_dim.c.l = (int32)xcfL(data);
+                effect->mask_dim.c.t = (int32)xcfL(data + 4);
+            } else if (type == PROP_FLOAT_OPACITY) {
+                effect->mask_opacity = xcf_float(data);
+            } else if (type == PROP_OPACITY) {
+                effect->mask_opacity = xcfL(data) / 255.0;
+            }
+        }
+        computeDimensions(&effect->mask_dim);
+    }
+    return effect;
+}
+
 void
 getBasicXcfInfo(void) {
     XcfPtr ptr;
@@ -408,6 +627,9 @@ getBasicXcfInfo(void) {
         layer->isGroup = 0;
         layer->pathLength = 0;
         layer->path = NULL;
+        layer->effects = NULL;
+        layer->dim.c.l = 0;
+        layer->dim.c.t = 0;
 
         while ((type = xcf_next_prop(&ptr, &data)) != PROP_END) {
             switch (type) {
@@ -458,6 +680,66 @@ getBasicXcfInfo(void) {
         layer->mask.hierarchy = xcf_offset(ptr + xcfPsz, 4*3 + xcfPsz*2);
 
         computeDimensions(&layer->dim);
+        layer->render_bounds = layer->dim.c;
+        if (XCF.version >= 20) {
+            XcfEffect **tail = &layer->effects;
+            XcfPtr effect_ptr = ptr + 2*xcfPsz;
+            int32 count = 0;
+
+            while (true) {
+                XcfPtr offset = xcf_offset(effect_ptr, 4);
+                XcfEffect *effect;
+                double reach;
+                int64 extension;
+                int64 dx;
+                int64 dy;
+
+                if (offset == 0) {
+                    break;
+                }
+                if (count >= 1024) {
+                    FatalBadXCF("Too many layer effects");
+                }
+                effect = xcf_read_effect(offset);
+                *tail = effect;
+                tail = &effect->next;
+                effect_ptr += xcfPsz;
+                count += 1;
+                if (!effect->visible
+                    || !strequal(effect->operation, "gegl:dropshadow")) {
+                    continue;
+                }
+                reach = effect->grow_radius;
+                if (reach < 0) {
+                    reach = 0;
+                }
+                reach += 3*effect->radius;
+                if (reach < 0 || reach > 4096
+                    || effect->x < -4096 || effect->x > 4096
+                    || effect->y < -4096 || effect->y > 4096) {
+                    continue;
+                }
+                extension = (int64)reach + 3;
+                dx = (int64)effect->x;
+                dy = (int64)effect->y;
+                effect->bounds.l = layer->dim.c.l + dx - extension;
+                effect->bounds.r = layer->dim.c.r + dx + extension;
+                effect->bounds.t = layer->dim.c.t + dy - extension;
+                effect->bounds.b = layer->dim.c.b + dy + extension;
+                if (effect->bounds.l < layer->render_bounds.l) {
+                    layer->render_bounds.l = effect->bounds.l;
+                }
+                if (effect->bounds.r > layer->render_bounds.r) {
+                    layer->render_bounds.r = effect->bounds.r;
+                }
+                if (effect->bounds.t < layer->render_bounds.t) {
+                    layer->render_bounds.t = effect->bounds.t;
+                }
+                if (effect->bounds.b > layer->render_bounds.b) {
+                    layer->render_bounds.b = effect->bounds.b;
+                }
+            }
+        }
     }
     return;
 }
