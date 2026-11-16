@@ -285,7 +285,7 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
                 fmt_fprintf(stderr, "%ux%u%+lld%+lld %s %s",
                                     layer->dim.width, layer->dim.height,
                                     dx, dy, _(showGimpImageType(layer->type)),
-                                    _(showGimpLayerModeEffects(layer->mode)));
+                                    _(xcf_layer_mode_name(layer->mode)));
                 if (spec->layers[i].opacity < 255) {
                     fmt_fprintf(stderr, "/%02d%%",
                                         spec->layers[i].opacity*100 / 255);

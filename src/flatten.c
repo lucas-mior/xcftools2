@@ -421,7 +421,7 @@ merge_exotic(Tile *bot, Tile *top, enum GimpLayerModeEffects mode) {
         }
         default:
             FatalUnsupportedXCF(_("'%s' layer mode"),
-                                _(showGimpLayerModeEffects(mode)));
+                                _(xcf_layer_mode_name(mode)));
         }
         if (FULLALPHA(bot->pixels[i] & top->pixels[i])) {
             bot->pixels[i] = (bot->pixels[i] & (255 << ALPHA_SHIFT))

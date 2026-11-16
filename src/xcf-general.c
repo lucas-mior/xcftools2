@@ -267,6 +267,47 @@ computeDimensions(TileDimensions *d) {
 
 XcfImage XCF;
 
+enum GimpLayerModeEffects
+xcf_decode_layer_mode(uint32 value, int version) {
+    if (version < 9 || value <= GIMP_COLOR_ERASE_MODE) {
+        return (enum GimpLayerModeEffects)value;
+    }
+    if (value == 28) {
+        return GIMP_NORMAL_MODE;
+    }
+    if (value > INT32_MAX - XCF_MODERN_MODE_OFFSET) {
+        return (enum GimpLayerModeEffects)INT32_MAX;
+    }
+    return (enum GimpLayerModeEffects)(value + XCF_MODERN_MODE_OFFSET);
+}
+
+char *
+xcf_layer_mode_name(enum GimpLayerModeEffects mode) {
+    static char *modern_names[39] = {
+        "Overlay", "Hue (LCH)", "Chroma (LCH)", "Color (LCH)",
+        "Lightness (LCH)", "Normal", "Behind", "Multiply", "Screen",
+        "Difference", "Addition", "Subtract", "Darken only",
+        "Lighten only", "Hue (HSV)", "Saturation (HSV)", "Color (HSL)",
+        "Value (HSV)", "Divide", "Dodge", "Burn", "Hard light",
+        "Soft light", "Grain extract", "Grain merge", "Vivid light",
+        "Pin light", "Linear light", "Hard mix", "Exclusion",
+        "Linear burn", "Luma darken only", "Luma lighten only",
+        "Luminance", "Color erase", "Erase", "Merge", "Split",
+        "Pass through",
+    };
+    static char unknown[64];
+    int32 value = (int32)mode - XCF_MODERN_MODE_OFFSET;
+
+    if (value >= 23 && value <= 61) {
+        return modern_names[value - 23];
+    }
+    if ((int32)mode >= XCF_MODERN_MODE_OFFSET) {
+        fmt_snprintf(unknown, SIZEOF(unknown), "(GimpLayerMode:%d)", value);
+        return unknown;
+    }
+    return showGimpLayerModeEffects(mode);
+}
+
 void
 getBasicXcfInfo(void) {
     XcfPtr ptr;
@@ -387,7 +428,7 @@ getBasicXcfInfo(void) {
                 layer->dim.c.t = (int32)xcfL(data + 4);
                 break;
             case PROP_MODE:
-                layer->mode = xcfL(data);
+                layer->mode = xcf_decode_layer_mode(xcfL(data), XCF.version);
                 break;
             case PROP_GROUP_ITEM:
                 layer->isGroup = 1;

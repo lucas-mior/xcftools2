@@ -589,6 +589,8 @@ run_regression_tests() {
     "$PYTHON" test/test_compressed_pixels.py
     echo 'Running pointer and layer-path security regression tests'
     "$PYTHON" test/test_pointer_layer_bounds.py
+    echo 'Running layer-mode compatibility regression tests'
+    "$PYTHON" test/test_layer_modes.py
 
     if [ "$XCFTOOLS_LEGACY_TESTS" = skip ]; then
         echo 'SKIP legacy regression tests: XCFTOOLS_LEGACY_TESTS=skip'

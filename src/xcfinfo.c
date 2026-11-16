@@ -122,7 +122,7 @@ main(int argc, char **argv) {
                    XCF.layers[i].dim.height, XCF.layers[i].dim.c.l,
                    XCF.layers[i].dim.c.t,
                    _(showGimpImageType(XCF.layers[i].type)),
-                   _(showGimpLayerModeEffects(XCF.layers[i].mode)));
+                   _(xcf_layer_mode_name(XCF.layers[i].mode)));
         if (XCF.layers[i].opacity < 255) {
             fmt_printf("/%02d%%", XCF.layers[i].opacity*100 / 255);
         }

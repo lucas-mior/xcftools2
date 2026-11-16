@@ -199,6 +199,12 @@ typedef struct XcfImage {
 
 extern XcfImage XCF;
 
+// Modern XCF modes are distinct from the obsolete GIMP layer-mode enum.
+#define XCF_MODERN_MODE_OFFSET 1024
+
+enum GimpLayerModeEffects xcf_decode_layer_mode(uint32 value, int version);
+char *xcf_layer_mode_name(enum GimpLayerModeEffects mode);
+
 void getBasicXcfInfo(void);
 
 #endif /* XCFTOOLS_H */
