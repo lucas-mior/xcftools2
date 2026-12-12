@@ -223,11 +223,7 @@
 #endif
 
 #if CC_CLANG
-  // Host applications can retain their own warning policy while still
-  // enabling every diagnostic when building cbase itself.
-  #if !defined(CBASE_HOST_WARNINGS) || !CBASE_HOST_WARNINGS
-    DIAGNOSTIC("-Weverything")
-  #endif
+  DIAGNOSTIC("-Weverything")
   #define IGNORE(W) DIAGNOSTIC_PRAGMA(GCC diagnostic ignored W)
 
   #pragma clang diagnostic warning "-Wunknown-warning-option"

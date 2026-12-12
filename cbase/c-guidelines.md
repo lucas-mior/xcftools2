@@ -39,15 +39,21 @@ before any other includes.
 Avoid overcommenting. The maximum proportion of nonblank physical lines
 containing comments depends on file size:
 
-- `.c` files: **20%** when smaller than 1000 physical lines, otherwise **10%**.
-- `.h` files: **50%** when smaller than 1000 physical lines, otherwise **40%**.
+| Physical lines | `.c` files | `.h` files |
+| ---            | ---:       | ---:       |
+| Fewer than 100 | 50%        | 50%        |
+| 100 to 999     | 15%        | 45%        |
+| 1000 to 4999   | 8%         | 35%        |
+| 5000 or more   | 4%         | 35%        |
 
-For the 1000-line threshold, count all physical lines, including blank lines;
-a file with exactly 1000 lines uses the lower limit. For comment density, count
+For all file size thresholds, count all physical lines, including blank lines.
+For comment density, count
 a line once when it contains any actual `//` or `/* ... */` comment, including
 comments after code and lines inside block comments. Ignore empty or
 whitespace-only lines in both the density numerator and denominator; do not
-count comment markers inside string or character literals. A file exactly at
+count comment markers inside string or character literals. Exclude the first
+comment in the file, including every line of a block comment, from the comment
+count; its nonblank lines still count in the denominator. A file exactly at
 its limit is allowed. `csanecheck` reports `SRC-COMMENT-RATIO` when the limit
 is exceeded. Prefer removing redundant comments instead of padding files with
 blank lines.
@@ -484,6 +490,18 @@ In general, we must always know the lengths of our strings:
   // good
   int32 len = opt_strlen32(color);
   ```
+- Never cast the result of `strlen32` directly to `int64`.
+  Assignment to an `int64` or passing the length to an `int64` parameter
+  already widens the result. If arithmetic must be evaluated in `int64`,
+  first assign the length to an `int64` variable. `csanecheck` reports
+  `STYLE-STRLEN32-INT64-CAST`.
+  ```c
+  // bad
+  int64 length = (int64)strlen32(color) + 1;
+
+  // good
+  int64 length = strlen32(color) + 1;
+  ```
 - Never call `strlen32("literal")`, `SIZEOF("literal")`,
   `LENGTH("literal")`, or `STRLIT_LEN("literal")` directly. This also applies
   to concatenated and parenthesized literals. All four spellings are forbidden
@@ -535,6 +553,8 @@ In general, we must always know the lengths of our strings:
   - `read_entire_file`
   - lots of other functions in cbase/.
 - Use `strlen32`:
+  - in the public inline wrappers described below when NULL is explicitly a
+    programmer error (otherwise prefer `opt_strlen32` to preserve validation);
   - for strings coming from code that we don't control but have a upper limit
     * This is very very very rare. The only case I can even conceive is a file
       with null terminated strings in it, and we know the size of the file, so
@@ -546,6 +566,45 @@ In general, we must always know the lengths of our strings:
 
 In general, pass `char *string` and `int32 string_len` around. Also use this
 convention in struct definitions.
+
+### Public name/path APIs with optional explicit lengths
+
+For typically short state, input, output, parameter, or option names/paths in
+APIs that are not called in hot loops, a pair of ordinary functions is a
+legitimate convenience pattern:
+
+- `function(...)` takes a null-terminated `char *name` without a separate
+  length. **Define this wrapper as `static inline` in the public header**, not
+  only as a declaration. It computes the length once and delegates immediately.
+- `function_wlen(...)` takes `char *name, int32 name_len` and contains the
+  centralized implementation. Declare it in the public header as an ordinary
+  public function. It must support a string slice that is not null-terminated.
+- Both variants are usable by callers of the public header. The `static inline`
+  wrapper has header-local linkage; `_wlen` is the separately callable function
+  symbol. Do not introduce variadic-macro dispatch for this pattern.
+- Prefer `_wlen` when the caller already knows the length or has a string
+  slice. The null-terminated wrapper is for convenient calls with short names,
+  including string literals. Do not use it in hot loops just to recompute a
+  length already available.
+- Use `opt_strlen32(name)` when `_wlen` reports invalid NULL inputs or
+  accepts NULL, so that the wrapper preserves its error handling. Use
+  `strlen32(name)` only when NULL is explicitly a programmer error.
+
+For example, in the public header:
+
+```c
+CY_PUBLIC int32 cy_fit_add_input_wlen(CyFitProblem *fit, char *name,
+                                     int32 name_len, double interval);
+
+static inline int32
+cy_fit_add_input(CyFitProblem *fit, char *name, double interval) {
+    return cy_fit_add_input_wlen(fit, name, opt_strlen32(name), interval);
+}
+```
+
+This is a narrow exception to the preference for always passing known string
+lengths. Do not add a second API when the null-terminated form has no useful
+callers or the string may be large or performance-critical.
 
 If the string is expected to be appended to later, use String directly:
 ```c
@@ -611,7 +670,8 @@ typedef struct MyStructOfArrays {
 
 That means to also avoid calling `strlen32`:
 
-- `strlen32` shall be viewed as an interface for code that we do not control.
+- Outside the short-name public-wrapper exception above, `strlen32` shall
+  be viewed as an interface for code that we do not control.
 - `STRLIT_LEN` is an implementation detail used *inside* macros such as
   `SL`, `STRPASS`, and `STREQUAL`; never invoke it directly on a literal.
   The same prohibition applies to direct `LENGTH`, `SIZEOF`, and `strlen32`
