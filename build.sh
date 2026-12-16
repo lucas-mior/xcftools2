@@ -30,6 +30,7 @@ Modes:
   docs           Generate English manual pages
   translations   Generate English and Danish manual pages and Danish catalog
   build          Optimized build
+  perf           Record and report Linux performance data
   debug          Debug build, default
   debug-fast     Optimized debug build
   fast_feedback  Fast compilation
@@ -60,7 +61,7 @@ case "$mode" in
     usage
     exit 0
     ;;
-config|generate|docs|translations|build|debug|debug-fast|fast_feedback|test|install|uninstall|clean)
+config|generate|docs|translations|build|debug|debug-fast|fast_feedback|perf|test|install|uninstall|clean)
     ;;
 *)
     usage >&2
@@ -68,12 +69,32 @@ config|generate|docs|translations|build|debug|debug-fast|fast_feedback|test|inst
     ;;
 esac
 
-if [ -n "${target:-}" ] || [ "$#" -gt 1 ]; then
+if [ "$mode" != perf ] && { [ -n "${target:-}" ] || [ "$#" -gt 1 ]; }; then
     echo "Unexpected argument (mode '$mode' takes no target yet)" >&2
     exit 2
 fi
 
 common_build_print_invocation "$(basename "$0")"
+
+if [ "$mode" = perf ]; then
+    if [ "$(uname -s)" != Linux ]; then
+        error "perf mode requires Linux.\n"
+        exit 1
+    fi
+    if ! common_command_exists perf; then
+        error "perf is required for perf mode.\n"
+        exit 1
+    fi
+    case "$target" in
+    xcfinfo|xcf2pnm|xcf2png)
+        perf_exe="bin/$target"
+        ;;
+    *)
+        error "perf mode requires xcfinfo, xcf2pnm, or xcf2png as target.\n"
+        exit 1
+        ;;
+    esac
+fi
 
 PRECOMPUTED_SCALETABLE=${PRECOMPUTED_SCALETABLE:-0}
 ENABLE_NLS=${ENABLE_NLS:-0}
@@ -520,8 +541,11 @@ build_binaries() {
         CFLAGS="$CFLAGS -g2 -O2"
         CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
         ;;
-    build|install)
+    build|install|perf)
         CFLAGS="$CFLAGS -O2"
+        if [ "$mode" = perf ]; then
+            CFLAGS="$CFLAGS -g -fno-omit-frame-pointer"
+        fi
         ;;
     fast_feedback)
         CFLAGS="$CFLAGS -O0"
@@ -930,7 +954,7 @@ docs|translations)
     generate_sources
     generate_manuals
     ;;
-build|debug|debug-fast|fast_feedback|test)
+build|debug|debug-fast|fast_feedback|perf|test)
     generate_sources
     generate_manuals
     build_binaries
@@ -939,3 +963,53 @@ build|debug|debug-fast|fast_feedback|test)
     fi
     ;;
 esac
+
+if [ "$mode" = perf ]; then
+    perf_base=${perf_exe##*/}
+    shift 2
+    perf_out=${PERF_OUT:-${perf_base}.perf}
+    perf_flags=${PERF_FLAGS:--F 999 -e cycles:u --call-graph fp}
+    perf_stat_flags=${PERF_STAT_FLAGS:--r 2 -d -d}
+    mkdir -p "$(dirname "$perf_out")"
+    rm -f "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+
+    trace_on
+    perf record $perf_flags -o "$perf_out.data" \
+        -- "$perf_exe" $PERF_ARGS "$@"
+    perf report --stdio -i "$perf_out.data" --no-children \
+        --sort=dso,symbol --percent-limit=0.1 -g none \
+        > "$perf_out.flat.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --sort=dso,symbol --percent-limit=0.5 -g none \
+        > "$perf_out.inclusive.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --percent-limit=1 -g graph,0.5,caller \
+        > "$perf_out.callgraph.txt"
+    trace_off
+    printf '%s\n' "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+    symbols=$(awk -v dso="$perf_base" '
+        $1 ~ /^[0-9]+(\.[0-9]+)?%$/ && $2 == dso && \
+                $3 == "[.]" && \
+                $4 ~ /^[[:alpha:]_][[:alnum:]_.]*$/ {
+            print $4
+            if (++count == 10) exit
+        }
+    ' "$perf_out.flat.txt")
+    for symbol in $symbols; do
+        annotation="$perf_out.$symbol.annotate.txt"
+        perf annotate --stdio --source -i "$perf_out.data" \
+            "$symbol" > "$annotation"
+        printf '%s\n' "$annotation"
+    done
+
+    if [ "${PERF_STAT:-1}" != 0 ]; then
+        rm -f "$perf_out.stat.txt"
+        trace_on
+        perf stat $perf_stat_flags -o "$perf_out.stat.txt" \
+            -- "$perf_exe" $PERF_ARGS "$@"
+        trace_off
+        echo "$perf_out.stat.txt"
+    fi
+fi
