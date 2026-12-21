@@ -203,6 +203,15 @@ int main(void) { return 0; }" || :
 }
 
 generate_config() {
+mkdir -p bin/.cdepends
+common_cdepends_check src/config.h bin/.cdepends/config.h.cdepends \
+    --dep "$0" --key "$CC" --key "$CPPFLAGS" --key "$CFLAGS" \
+    --key "$LDFLAGS" --key "$ICONV_LIBS" --key "$GETTEXT_LIBS" \
+    --key "$ENABLE_NLS" --key "$PRECOMPUTED_SCALETABLE"
+if [ "$COMMON_CDEPENDS_VERDICT" = current ]; then
+    echo 'src/config.h already up to date'
+    return
+fi
 cat > "$config_tmp" <<'EOF_CONFIG'
 #if !defined(XCFTOOLS_CONFIG_H)
 #define XCFTOOLS_CONFIG_H
@@ -327,10 +336,32 @@ else
     mv -f -- "$config_tmp" src/config.h
     echo 'Generated src/config.h'
 fi
+common_cdepends_record src/config.h bin/.cdepends/config.h.cdepends
 
 }
 
 generate_sources() {
+    mkdir -p bin/.cdepends
+    for expected_out in src/enums.h src/enums.c src/table.c src/nlsini.c \
+        src/xcfinfo.oi man/xcfinfo.1i \
+        src/xcf2pnm.oi man/xcf2pnm.1i \
+        src/xcf2png.oi man/xcf2png.1i \
+        src/xcfview.oi man/xcfview.1i; do
+        if [ ! -f "$expected_out" ]; then
+            rm -f bin/.cdepends/sources.stamp
+            break
+        fi
+    done
+    common_cdepends_check bin/.cdepends/sources.stamp "" \
+        --dep gimp/base-enums.h --dep gimp/gimpbaseenums.h \
+        --dep gimp/xcf-private.h --dep src/config.h --dep src/options.i \
+        --dep tools/mkenumsh.pl --dep tools/mkenumsc.pl \
+        --dep tools/mktablec.pl --dep tools/mkopti.pl --dep "$0" \
+        --key "$PERL" --key "$CPP" --key "$CPPFLAGS" --key "$LOCALEDIR"
+    if [ "$COMMON_CDEPENDS_VERDICT" = current ]; then
+        return
+    fi
+
     # Run all generators in a staging directory.  No generator should
     # overwrite an installed output when its input is malformed.
     generate_tmp=$(mktemp -d "./.xcftools2-generate.XXXXXXXX")
@@ -433,6 +464,8 @@ EOF_NLS
             echo "Generated $destination"
         fi
     done
+    : > bin/.cdepends/sources.stamp
+    common_cdepends_record bin/.cdepends/sources.stamp ""
 }
 
 install_generated_manual() {
@@ -447,6 +480,37 @@ install_generated_manual() {
 }
 
 generate_manuals() {
+    mkdir -p bin/.cdepends
+    for command in xcfinfo xcf2pnm xcf2png xcfview; do
+        if [ ! -f "man/$command.1" ]; then
+            rm -f bin/.cdepends/manuals.stamp
+            break
+        fi
+        if [ "$GENERATE_TRANSLATIONS" = 1 ] \
+            && [ ! -f "manpo/$command.da.1" ]; then
+            rm -f bin/.cdepends/manuals.stamp
+            break
+        fi
+    done
+    if [ "$GENERATE_TRANSLATIONS" = 1 ] && [ ! -f po/da.mo ]; then
+        rm -f bin/.cdepends/manuals.stamp
+    fi
+    set -- --dep src/config.h --dep tools/mancombine.pl \
+        --dep man/exit.1i --dep man/xcfinfo.10 --dep man/xcf2pnm.10 \
+        --dep man/xcf2png.10 --dep man/xcfview.10 \
+        --dep man/xcfinfo.1i --dep man/xcf2pnm.1i --dep man/xcf2pnm.1il \
+        --dep man/xcf2png.1i --dep man/xcf2png.1il --dep man/xcfview.1i \
+        --dep "$0" \
+        --key "$PERL" --key "$MSGFMT" --key "$GENERATE_TRANSLATIONS"
+    if [ "$GENERATE_TRANSLATIONS" = 1 ]; then
+        set -- "$@" --dep po/da.po --dep manpo/da.po \
+            --dep manpo/mantranslate.pl
+    fi
+    common_cdepends_check bin/.cdepends/manuals.stamp "" "$@"
+    if [ "$COMMON_CDEPENDS_VERDICT" = current ]; then
+        return
+    fi
+
     # The original generator expands .so directives using relative paths.
     # Stage everything in one directory so failed generation does not replace
     # previously working manuals or translated catalogs.
@@ -505,6 +569,8 @@ generate_manuals() {
                 "manpo/$command.da.1"
         done
     fi
+    : > bin/.cdepends/manuals.stamp
+    common_cdepends_record bin/.cdepends/manuals.stamp ""
 }
 
 build_program() {

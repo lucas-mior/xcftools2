@@ -28,3 +28,4 @@ po/stamp
 *.zip
 bin/
 .cache/
+cbase/cdepends
