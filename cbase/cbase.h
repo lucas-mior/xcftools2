@@ -38,6 +38,8 @@ void *memrchr64(void *, int32, int64);
 bool util_glob_match(char *string, int32 string_len,
                      char *glob, int32 glob_len);
 char *bool_str(bool);
+/* True only for exact matches of "1", "true", or "yes". */
+int32 bool_from(char *, int32, bool *);
 
 typedef struct rapidhash128_t {
     uint64 lo;
@@ -532,6 +534,9 @@ int64 clamp_int64(int64 x, int64 min, int64 max);
 int32 clamp_int32(int32 x, int32 min, int32 max);
 int64 square_int64(int64);
 int32 square_int32(int32);
+double abs_double(double);
+int32 abs_int32(int32);
+int64 abs_int64(int64);
 
 #define MEM_LITERAL_SHORT_N 2
 #include "mem_literal_short.h"
@@ -720,6 +725,14 @@ _Generic((VAR),                                        \
     double:  square_double,                            \
     int32:   square_int32,                             \
     default: square_int64                              \
+)(VAR)
+
+#define ABS(VAR)                                       \
+_Generic((VAR),                                        \
+    float:   abs_double,                               \
+    double:  abs_double,                               \
+    int32:   abs_int32,                                \
+    default: abs_int64                                 \
 )(VAR)
 
 #define strequal2_3(A, A_LEN, B)        strequal2(A, A_LEN, B, STRLIT_LEN(B))
