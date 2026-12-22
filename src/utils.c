@@ -163,6 +163,7 @@ openout(char *name) {
     if (strequal(name, "-")) {
         return stdout;
     }
+
     newfile = fopen(name, "wb");
     if (newfile == NULL) {
         FatalUnexpected(_("!Cannot create file %s"), name);

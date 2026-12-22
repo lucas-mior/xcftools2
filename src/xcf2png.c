@@ -160,7 +160,7 @@ raw_callback(unsigned num, Rgba *pixels) {
                                ? _("+alpha") : "";
             char *transparency_name =
                 ptrans || NULLALPHA(flatspec.default_pixel)
-                ? _("+transparency") : "";
+                    ? _("+transparency") : "";
             fmt_fprintf(stderr, "Writing PNG: %s%s%s%s, %d bits",
                                 color_name, palette_name, alpha_name,
                                 transparency_name, bit_depth);
@@ -278,7 +278,7 @@ guess_indexed(FlattenSpec *spec, Rgba *allPixels[]) {
                 lookup_or_intern(NEWALPHA(colormap[i], 255));
             }
             if (lookup_or_intern(FULLALPHA(spec->default_pixel)
-                                 ? spec->default_pixel : 0) >= 0) {
+                                     ? spec->default_pixel : 0) >= 0) {
                 return COLOR_INDEXED;
             }
         }
@@ -437,10 +437,8 @@ main(int argc, char **argv) {
         if (flatspec.partial_transparency_mode != ALLOW_PARTIAL_TRANSPARENCY
             && !FULLALPHA(flatspec.default_pixel)
             && flatspec.out_color_mode != COLOR_INDEXED) {
-            Rgba unused = find_unused_color(
-                allPixels,
-                flatspec.dim.width,
-                flatspec.dim.height);
+            Rgba unused = find_unused_color(allPixels, flatspec.dim.width,
+                                            flatspec.dim.height);
             if (unused
                 && (flatspec.out_color_mode == COLOR_RGB
                     || degray_pixel(unused) >= 0)) {

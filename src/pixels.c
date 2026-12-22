@@ -72,6 +72,7 @@ tileDirectoryOneLevel(TileDimensions *dim, XcfPtr ptr) {
     if (ptr == 0) {
         return 0;
     }
+
     if (xcfL(ptr) != dim->c.r - dim->c.l
         || xcfL(ptr + 4) != dim->c.b - dim->c.t) {
         FatalBadXCF("Drawable size mismatch at %llX", (uint64)ptr);
@@ -204,6 +205,7 @@ fork_tile(Tile *tile) {
                               "More likely to be a bug in %s"),
                             progname);
     }
+
     tile->refcount += 1;
     return tile;
 }
@@ -224,6 +226,7 @@ tile_summary(Tile *tile) {
     if (tile->summary & TILESUMMARY_UPTODATE) {
         return tile->summary;
     }
+
     summary = TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL + TILESUMMARY_CRISP;
     for (i = 0; summary && i < tile->count; i += 1) {
         if (FULLALPHA(tile->pixels[i])) {

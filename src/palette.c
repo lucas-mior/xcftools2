@@ -47,6 +47,7 @@ lookup_or_intern(Rgba color) {
     if (palette_size >= MAX_PALETTE) {
         return -1;
     }
+
     int32 index = palette_size;
     *target = index;
     palette[index] = color;

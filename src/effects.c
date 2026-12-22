@@ -85,10 +85,18 @@ blur_alpha(float *src, float *dst, int32 width, int32 height,
             double total = weights[0]**alpha_at(src, width, x, y);
 
             for (int32 k = 1; k <= range; k += 1) {
-                int32 x1 = horizontal ? x - k : x;
-                int32 x2 = horizontal ? x + k : x;
-                int32 y1 = horizontal ? y : y - k;
-                int32 y2 = horizontal ? y : y + k;
+                int32 x1 = x;
+                int32 x2 = x;
+                int32 y1 = y;
+                int32 y2 = y;
+
+                if (horizontal) {
+                    x1 = x - k;
+                    x2 = x + k;
+                } else {
+                    y1 = y - k;
+                    y2 = y + k;
+                }
 
                 if (x1 >= 0 && y1 >= 0) {
                     total += weights[k]**alpha_at(src, width, x1, y1);
@@ -256,7 +264,12 @@ sample_shadow(XcfEffect *effect, double x, double y) {
 
 static Rgba
 shadow_composite(Rgba base, XcfEffect *effect, double alpha) {
-    uint32 sa = (uint32)((alpha < 0 ? 0 : alpha > 1 ? 1 : alpha)*255 + 0.5);
+    if (alpha < 0) {
+        alpha = 0;
+    } else if (alpha > 1) {
+        alpha = 1;
+    }
+    uint32 sa = (uint32)(alpha*255 + 0.5);
     uint32 ba = ALPHA(base);
     uint32 oa = ba + (255 - ba)*sa/255;
     Rgba output = oa;

@@ -134,7 +134,7 @@ void xcfCheckspace(XcfPtr, int32, char *, ...)
     ATTR_PRINTF(3, 4);
 XcfPtr xcf_offset(XcfPtr, int);
 
-int xcf_next_prop(XcfPtr *, XcfPtr *);
+int xcf_next_prop(XcfPtr *ptr, XcfPtr *data);
 char *xcf_string(XcfPtr, XcfPtr *);
 
 /* These are hardcoded in the Gimp sources: */

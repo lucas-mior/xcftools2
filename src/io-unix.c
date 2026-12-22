@@ -146,6 +146,7 @@ read_or_mmap_xcf(char *filename, char *unzipper) {
         if (xcf_file != (void *)-1) {
             return;
         }
+
         if (errno != ENODEV) {
             int32 saved = errno;
             fclose(xcfstream);

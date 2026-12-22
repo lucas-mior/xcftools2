@@ -218,13 +218,25 @@ ucombine_HARDLIGHT(uint8 bot, uint8 top) {
 exotic_combinator
 ucombine_GRAIN_EXTRACT(uint8 bot, uint8 top) {
     int temp = (int)bot - (int)top + 128;
-    return temp < 0 ? 0 : temp >= 256 ? 255 : temp;
+    if (temp < 0) {
+        return 0;
+    }
+    if (temp >= 256) {
+        return 255;
+    }
+    return temp;
 }
 
 exotic_combinator
 ucombine_GRAIN_MERGE(uint8 bot, uint8 top) {
     int temp = (int)bot + (int)top - 128;
-    return temp < 0 ? 0 : temp >= 256 ? 255 : temp;
+    if (temp < 0) {
+        return 0;
+    }
+    if (temp >= 256) {
+        return 255;
+    }
+    return temp;
 }
 
 typedef struct Hsv {
@@ -281,6 +293,7 @@ merge_exotic(Tile *bot, Tile *top, enum GimpLayerModeEffects mode) {
     if (top->summary & TILESUMMARY_ALLNULL) {
         return;
     }
+
     ASSERT(bot->refcount == 1);
     /* The transparency status of bot never changes */
 
@@ -467,6 +480,7 @@ dissolveTile(Tile *tile) {
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
     }
+
     summary = TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL
               + TILESUMMARY_CRISP;
     for (i = 0; i < tile->count; i += 1) {
@@ -493,6 +507,7 @@ roundAlpha(Tile *tile) {
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
     }
+
     summary = TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL + TILESUMMARY_ALLFULL
               + TILESUMMARY_CRISP;
     for (i = 0; i < tile->count; i += 1) {
@@ -519,6 +534,7 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
         if (tile_summary(top) & TILESUMMARY_ALLFULL) {
             return top;
         }
+
         if (!spec->layers[nlayers].isVisible) {
             continue;
         }
@@ -589,6 +605,7 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
                  */
                 free_tile(below);
                 return top;
+
             }
             merge_exotic(below, tile, spec->layers[nlayers].mode);
             free_tile(tile);
@@ -643,6 +660,7 @@ addBackground(FlattenSpec *spec, Tile *tile, unsigned ncols) {
     if (!FULLALPHA(spec->default_pixel)) {
         return;
     }
+
     if (tile_summary(tile) & TILESUMMARY_ALLNULL) {
         fill_tile(tile, spec->default_pixel);
     } else {

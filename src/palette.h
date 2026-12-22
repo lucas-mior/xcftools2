@@ -18,7 +18,7 @@ void init_palette_hash(void);
 /* lookup_or_intern() returns a negative number if there is no room
  * for the color in the palette.
  */
-int32 lookup_or_intern(Rgba color);
+int32 lookup_or_intern(Rgba);
 
 /* palettify_row will convert a row of 'Rgba' values into a packed row
  * of 'uint8' indces. If it succeeds without running out of colormap
@@ -27,9 +27,9 @@ int32 lookup_or_intern(Rgba color);
  * already done, so that the row is still a full row of 'Rgba' values
  * afterwards.
  */
-int32 palettify_row(Rgba *row, int64 ncols);
+int32 palettify_row(Rgba *, int64);
 
 /* Process multiple rows, rolling back on palette exhaustion. */
-int32 palettify_rows(Rgba *rows[], int64 ncols, int64 nlines);
+int32 palettify_rows(Rgba *[], int64, int64);
 
 #endif /* PALETTE_H */
