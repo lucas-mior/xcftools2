@@ -11,11 +11,13 @@ makepixel(int x, int y, int *r, int *g, int *b, int *a) {
         *a = 0;
         return;
     }
+
     if (y < 3 || y >= 61 || x < 6 || x >= 58) {
         *a = 255;
         *r = *g = *b = 255*(x >= 32);
         return;
     }
+
     x -= 6;
     if (x <= 17) {
         *a = x*15;
@@ -24,6 +26,7 @@ makepixel(int x, int y, int *r, int *g, int *b, int *a) {
         *b = 17*7;
         return;
     }
+
     *a = 255;
     x -= 17;
     if (x <= 17) {
@@ -32,6 +35,7 @@ makepixel(int x, int y, int *r, int *g, int *b, int *a) {
         *b = (17 - x)*7;
         return;
     }
+
     x -= 17;
     if (x <= 17) {
         *r = (17 - x)*15;
@@ -39,6 +43,7 @@ makepixel(int x, int y, int *r, int *g, int *b, int *a) {
         *b = (x - 1)*15;
         return;
     }
+
     *r = 255;
     *g = *b = 0;
 }

@@ -202,6 +202,7 @@ guess_color_mode(char *string) {
     if (length < 3) {
         return COLOR_BY_FILENAME;
     }
+
     string += length - 3;
     if (strequal(string, "ppm")) {
         return COLOR_RGB;

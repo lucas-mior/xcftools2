@@ -145,6 +145,7 @@ init_layer(XcfLayer *layer) {
         || (layer->pixels.hierarchy == 0 && layer->mask.hierarchy == 0)) {
         return;
     }
+
     switch (layer->type) {
 #define DEF(X)                                                                 \
   case GIMP_##X##_IMAGE:                                                       \
@@ -198,7 +199,7 @@ Tile *
 fork_tile(Tile *tile) {
     if (tile->refcount <= 0
         || tile->refcount == (SIZEOF(TileRefcount) == SIZEOF(int16)
-                                   ? SHRT_MAX : INT_MAX)) {
+                              ? SHRT_MAX : INT_MAX)) {
         FatalUnsupportedXCF(_("Unbelievably many layers?\n"
                               "More likely to be a bug in %s"),
                             progname);
@@ -297,6 +298,7 @@ init_colormap(void) {
         colormap_length = 0;
         return;
     }
+
     ncolors = xcfL(XCF.colormapptr);
     if (ncolors > 256) {
         FatalUnsupportedXCF(_("Color map has more than 256 entries"));
@@ -575,6 +577,7 @@ getLayerTile(XcfLayer *layer, Rect *where) {
     if (tile_summary(data) & TILESUMMARY_ALLNULL) {
         return data;
     }
+
     if (layer->hasMask) {
         Tile *mask = read_drawable_tile(&layer->dim, &layer->mask, *where);
         apply_mask(data, mask);

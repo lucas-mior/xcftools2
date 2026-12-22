@@ -144,6 +144,7 @@ xcffree(void *block) {
     if (block == NULL) {
         return;
     }
+
     // XCF strings can point directly into the mapped input buffer.
     if (xcf_file && (uintptr)block >= (uintptr)xcf_file
         && (uintptr)block - (uintptr)xcf_file < xcf_length) {
@@ -174,6 +175,7 @@ closeout(FILE *f, char *name) {
     if (f == NULL) {
         return;
     }
+
     if (fflush(f) == 0) {
         errno = 0;
         if (!ferror(f)) {

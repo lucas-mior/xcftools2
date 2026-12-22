@@ -24,6 +24,7 @@ mk_scaletable(void) {
     if (ok_scaletable) {
         return;
     }
+
     for (int32 i = 0; i < 128; i += 1) {
         for (int32 j = 0; j <= i; j += 1) {
             int32 result = (i*j + 127) / 255;

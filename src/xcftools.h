@@ -94,16 +94,16 @@ void free_or_close_xcf(void);
 extern char *progname;
 extern int32 verbose_flag;
 
-void *xcfmalloc(int64 size);
+void *xcfmalloc(int64);
 void xcffree(void *);
 
-noreturn void FatalGeneric(int32 status, char *format, ...)
+noreturn void FatalGeneric(int32, char *, ...)
     ATTR_PRINTF(2, 3);
-noreturn void FatalUnexpected(char *format, ...)
+noreturn void FatalUnexpected(char *, ...)
     ATTR_PRINTF(1, 2);
-noreturn void FatalBadXCF(char *format, ...)
+noreturn void FatalBadXCF(char *, ...)
     ATTR_PRINTF(1, 2);
-noreturn void FatalUnsupportedXCF(char *format, ...)
+noreturn void FatalUnsupportedXCF(char *, ...)
     ATTR_PRINTF(1, 2);
 
 noreturn void gpl_blurb(void);
@@ -130,12 +130,12 @@ extern uint8 *xcf_file;
 extern size_t xcf_length;
 extern int use_utf8;
 
-void xcfCheckspace(XcfPtr addr, int32 spaceafter, char *format, ...)
+void xcfCheckspace(XcfPtr, int32, char *, ...)
     ATTR_PRINTF(3, 4);
-XcfPtr xcf_offset(XcfPtr addr, int spaceafter);
+XcfPtr xcf_offset(XcfPtr, int);
 
-int xcf_next_prop(XcfPtr *master, XcfPtr *body);
-char *xcf_string(XcfPtr ptr, XcfPtr *after);
+int xcf_next_prop(XcfPtr *, XcfPtr *);
+char *xcf_string(XcfPtr, XcfPtr *);
 
 /* These are hardcoded in the Gimp sources: */
 #define TILE_SHIFT 6
@@ -235,8 +235,8 @@ extern XcfImage XCF;
 // Modern XCF modes are distinct from the obsolete GIMP layer-mode enum.
 #define XCF_MODERN_MODE_OFFSET 1024
 
-enum GimpLayerModeEffects xcf_decode_layer_mode(uint32 value, int version);
-char *xcf_layer_mode_name(enum GimpLayerModeEffects mode);
+enum GimpLayerModeEffects xcf_decode_layer_mode(uint32, int);
+char *xcf_layer_mode_name(enum GimpLayerModeEffects);
 
 void getBasicXcfInfo(void);
 

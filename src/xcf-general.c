@@ -417,6 +417,7 @@ xcf_effect_argument(XcfEffect *effect, XcfPtr ptr, uint32 length) {
         }
         return;
     }
+
     if (end - ptr != 4 || (type != 3 && type != 1 && type != 5)) {
         FatalUnsupportedXCF("Unsupported drop shadow argument '%s'", name);
     }
