@@ -606,6 +606,7 @@ flattenTopdown(FlattenSpec *spec, Tile *top, unsigned nlayers, Rect *where) {
                 free_tile(below);
                 return top;
             }
+
             merge_exotic(below, tile, spec->layers[nlayers].mode);
             free_tile(tile);
             top = merge_normal(below, top);
