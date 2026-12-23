@@ -136,6 +136,7 @@ prepare_layer_effects(XcfLayer *layer) {
     if (active == NULL) {
         return;
     }
+
     effect = active;
     if (!strequal(effect->operation, "gegl:dropshadow")) {
         FatalUnsupportedXCF("Unsupported layer effect '%s' (%s)",
@@ -152,16 +153,16 @@ prepare_layer_effects(XcfLayer *layer) {
         || !isfinite(effect->x) || !isfinite(effect->y)
         || !isfinite(effect->opacity)
         || !isfinite(effect->shadow_opacity)
-        || effect->radius < 0 || effect->radius > 100
-        || effect->grow_radius < -100 || effect->grow_radius > 100
-        || effect->x < -4096 || effect->x > 4096
-        || effect->y < -4096 || effect->y > 4096
-        || effect->grow_shape < 0 || effect->grow_shape > 2) {
+        || !BETWEEN(effect->radius, 0, 100)
+        || !BETWEEN(effect->grow_radius, -100, 100)
+        || !BETWEEN(effect->x, -4096, 4096)
+        || !BETWEEN(effect->y, -4096, 4096)
+        || !BETWEEN(effect->grow_shape, 0, 2)) {
         FatalUnsupportedXCF("Invalid or unsupported drop shadow parameters");
     }
     for (int32 i = 0; i < 4; i += 1) {
-        if (!isfinite(effect->color[i]) || effect->color[i] < 0
-            || effect->color[i] > 1) {
+        if (!isfinite(effect->color[i])
+            || !BETWEEN(effect->color[i], 0, 1)) {
             FatalUnsupportedXCF("Unsupported drop shadow color");
         }
     }
@@ -250,6 +251,7 @@ sample_shadow(XcfEffect *effect, double x, double y) {
     if (fx < 0 || fy < 0 || fx >= width - 1 || fy >= height - 1) {
         return 0;
     }
+
     xx = (int64)fx;
     yy = (int64)fy;
     ax = fx - xx;
@@ -278,6 +280,7 @@ shadow_composite(Rgba base, XcfEffect *effect, double alpha) {
     if (oa == 0) {
         return 0;
     }
+
     for (int32 i = 0; i < 3; i += 1) {
         uint32 src = (base >> shifts[i]) & 255;
         uint32 shadow = (uint32)(255*effect->color[i] + 0.5);

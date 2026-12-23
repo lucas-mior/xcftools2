@@ -90,6 +90,7 @@ initTileDirectory(TileDimensions *dim, XcfTiles *tiles, char *type) {
     if ((ptr = tileDirectoryOneLevel(dim, ptr)) == 0) {
         return;
     }
+
     if (tiles->params == &convertChannel) {
         /* A layer mask is a channel.
          * Skip a name and a property list.
@@ -200,7 +201,8 @@ Tile *
 fork_tile(Tile *tile) {
     if (tile->refcount <= 0
         || tile->refcount == (SIZEOF(TileRefcount) == SIZEOF(int16)
-                              ? SHRT_MAX : INT_MAX)) {
+                              ? SHRT_MAX
+                              : INT_MAX)) {
         FatalUnsupportedXCF(_("Unbelievably many layers?\n"
                               "More likely to be a bug in %s"),
                             progname);
@@ -403,8 +405,8 @@ copyTilePixels(Tile *dest, XcfPtr ptr, ConvertParams *params) {
         if (ptr >= xcf_length) {
             FatalBadXCF("Invalid Zlib tile offset at %llX", (uint64)ptr);
         }
-        if (pixels == 0 || pixels > TILE_WIDTH*TILE_HEIGHT || params->bpp < 1
-            || params->bpp > 4) {
+        if (pixels == 0 || pixels > TILE_WIDTH*TILE_HEIGHT
+            || !BETWEEN(params->bpp, 1, 4)) {
             FatalBadXCF("Invalid Zlib tile size at %llX", (uint64)ptr);
         }
 

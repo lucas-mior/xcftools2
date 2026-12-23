@@ -208,8 +208,8 @@ complete_flatspec(FlattenSpec *spec, ColorGuesser guess_callback) {
         } else {
             int64 width = spec->dim.c.r - spec->dim.c.l;
             int64 height = spec->dim.c.b - spec->dim.c.t;
-            if (width < 0 || height < 0
-                || width > UINT32_MAX || height > UINT32_MAX) {
+            if (!BETWEEN(width, 0, UINT32_MAX)
+                || !BETWEEN(height, 0, UINT32_MAX)) {
                 FatalBadXCF("Layer bounds exceed supported dimensions");
             }
             spec->dim.width = (uint32)width;

@@ -30,6 +30,6 @@ int32 lookup_or_intern(Rgba);
 int32 palettify_row(Rgba *, int64);
 
 /* Process multiple rows, rolling back on palette exhaustion. */
-int32 palettify_rows(Rgba *[], int64, int64);
+int32 palettify_rows(Rgba *[], int64 width, int64 height);
 
 #endif /* PALETTE_H */

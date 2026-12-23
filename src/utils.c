@@ -127,7 +127,7 @@ xcfmalloc(int64 size) {
     XcfAllocation *allocation;
     int64 alloc_size;
 
-    if (size < 0 || size > INT64_MAX - SIZEOF(*allocation)) {
+    if (!BETWEEN(size, 0, INT64_MAX - SIZEOF(*allocation))) {
         FatalUnexpected(_("Invalid XCF allocation size"));
     }
 

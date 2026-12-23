@@ -298,7 +298,7 @@ xcf_layer_mode_name(enum GimpLayerModeEffects mode) {
     static char unknown[64];
     int32 value = (int32)mode - XCF_MODERN_MODE_OFFSET;
 
-    if (value >= 23 && value <= 61) {
+    if (BETWEEN(value, 23, 61)) {
         return modern_names[value - 23];
     }
     if ((int32)mode >= XCF_MODERN_MODE_OFFSET) {
@@ -385,7 +385,7 @@ xcf_effect_argument(XcfEffect *effect, XcfPtr ptr, uint32 length) {
                 int32 sector;
 
                 // HSV hue is cyclic; floats are stored in native byte order.
-                if (hue < 0 || hue > 6 || sat < 0 || sat > 1) {
+                if (!BETWEEN(hue, 0, 6) || !BETWEEN(sat, 0, 1)) {
                     FatalUnsupportedXCF("Unsupported drop shadow HSV color");
                 }
                 sector = (int32)hue;
@@ -546,7 +546,7 @@ getBasicXcfInfo(void) {
         int32 count = parse_integer((char *)xcf_file + 10, 3, &version);
 
         if ((count <= 0) || (count > 3) || (xcf_file[10 + count] != 0)
-            || (version < 0) || (version > INT32_MAX)) {
+            || !BETWEEN(version, 0, INT32_MAX)) {
             FatalBadXCF(_("Not an XCF file at all (magic not recognized)"));
         }
         XCF.version = (int32)version;
@@ -554,8 +554,8 @@ getBasicXcfInfo(void) {
         FatalBadXCF(_("Not an XCF file at all (magic not recognized)"));
     }
 
-    if (!((XCF.version >= 0) && (XCF.version <= 3))
-        && !((XCF.version >= 7) && (XCF.version <= 12))) {
+    if (!BETWEEN(XCF.version, 0, 3)
+        && !BETWEEN(XCF.version, 7, 12)) {
         fmt_fprintf(stderr,
                     _("Warning: XCF version %d not supported "
                       "(trying anyway...)\n"),
@@ -715,9 +715,9 @@ getBasicXcfInfo(void) {
                     reach = 0;
                 }
                 reach += 3*effect->radius;
-                if (reach < 0 || reach > 4096
-                    || effect->x < -4096 || effect->x > 4096
-                    || effect->y < -4096 || effect->y > 4096) {
+                if (!BETWEEN(reach, 0, 4096)
+                    || !BETWEEN(effect->x, -4096, 4096)
+                    || !BETWEEN(effect->y, -4096, 4096)) {
                     continue;
                 }
                 extension = (int64)reach + 3;
