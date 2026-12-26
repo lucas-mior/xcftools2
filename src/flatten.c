@@ -715,9 +715,10 @@ flattenIncrementally(FlattenSpec *spec, LineCallback callback) {
 
             toptile.count = ncols*nrows;
             toptile.refcount = 2; /* For bug checking */
-            ASSERT(toptile.summary
-                   == TILESUMMARY_UPTODATE + TILESUMMARY_ALLNULL
-                          + TILESUMMARY_CRISP);
+            ASSERT_EQ(toptile.summary,
+                      TILESUMMARY_UPTODATE
+                      + TILESUMMARY_ALLNULL
+                      + TILESUMMARY_CRISP);
             tile = flattenTopdown(spec, &toptile, spec->numLayers, &where);
             toptile.refcount -= 1; /* addBackground may change destructively */
             addBackground(spec, tile, ncols);
