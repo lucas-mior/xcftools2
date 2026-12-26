@@ -114,7 +114,7 @@ Tile *fork_tile(Tile *);
 void free_tile(Tile *);
 #define invalidateSummary(tile, mask)                                          \
   do {                                                                         \
-    ASSERT((tile)->refcount == 1);                                             \
+    ASSERT_EQ((tile)->refcount, 1);                                            \
     (tile)->summary &= mask;                                                   \
   } while (0)
 TileSummary tile_summary(Tile *) XCF_PURE;
