@@ -505,7 +505,7 @@ static void
 roundAlpha(Tile *tile) {
     unsigned i;
     TileSummary summary;
-    ASSERT(tile->refcount == 1);
+    ASSERT_EQ(tile->refcount, 1);
     if ((tile->summary & TILESUMMARY_CRISP)) {
         return;
     }
