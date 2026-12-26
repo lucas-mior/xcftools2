@@ -294,7 +294,7 @@ merge_exotic(Tile *bot, Tile *top, enum GimpLayerModeEffects mode) {
         return;
     }
 
-    ASSERT(bot->refcount == 1);
+    ASSERT_EQ(bot->refcount, 1);
     /* The transparency status of bot never changes */
 
     INIT_SCALETABLE_IF(1);
