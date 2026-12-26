@@ -107,7 +107,7 @@ typedef struct Tile {
  *  OTOH, one can also use a static Tile for temporary storage.
  */
 
-#define assertTileCompatibility(t1, t2) ASSERT((t1)->count == (t2)->count)
+#define assertTileCompatibility(t1, t2) ASSERT_EQ((t1)->count, (t2)->count)
 
 Tile *new_tile(Rect);
 Tile *fork_tile(Tile *);
