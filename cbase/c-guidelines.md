@@ -226,6 +226,8 @@ preconditions; assert those instead.
   that its scope has a purpose. Declarations only inside nested control-flow
   bodies do not justify an extra outer block. `csanecheck` reports
   `AST-ARTIFICIAL-BLOCK` for redundant standalone blocks.
+  When a standalone block is the only statement in its enclosing block,
+  move its contents directly into the enclosing block.
   An artificial block must also occupy **at most 80%** of its enclosing
   function body: if nearly all of a function is inside one extra scope,
   declare those variables in the function body instead. The size is measured
@@ -1707,6 +1709,7 @@ use_discrete_tree =
   - `ASSERT_LE_VAR(value1, value2)`
   - `ASSERT_GE_VAR(value1, value2)`
   - `ASSERT_BETWEEN(number, min_inclusive, max_inclusive)`
+  - `ASSERT_FINITE(value)`
   - `ASSERT_CONTAINS(haystack, haystack_len, needle)`
   - `ASSERT_NOT_CONTAINS(haystack, haystack_len, needle)`
   - `ASSERT_FILE_CONTAINS(path, needle)`
@@ -1735,6 +1738,15 @@ use_discrete_tree =
   tolerance requires exact equality, not a closeness assertion.
   * For tolerance equality, use `ASSERT_CLOSE(a, b, tol);`. Don't do stupid shit
     like: `ASSERT(fabs(a - b) < tol);`.
+- Use `ASSERT_FINITE(value)` instead of `ASSERT(isfinite(value))`
+  (`STYLE-ASSERT-FINITE`). It prints the value when the assertion fails.
+  ```c
+  // bad
+  ASSERT(isfinite(flow));
+
+  // good
+  ASSERT_FINITE(flow);
+  ```
 - For asserting that a function did or didn't fail/return NULL:
   ```c
   // bad
@@ -2179,13 +2191,16 @@ main code (use the wrapper instead).
 If these guides miss some case, decide based on the files in `cbase/`. If you
 still do not know, use common sense.
 
-## Rounding to int64
+## Rounding to integers
 
 - Use `floor64(x)` instead of `(int64)floor(x)`.
 - Use `ceil64(x)` instead of `(int64)ceil(x)`.
 - Use `round64(x)` instead of `(int64)round(x)`.
-  These wrappers check whether the rounded result fits in `int64` when
-  debugging is enabled.
+- Use `floor32(x)` instead of `(int32)floor(x)`.
+- Use `ceil32(x)` instead of `(int32)ceil(x)`.
+- Use `round32(x)` instead of `(int32)round(x)`.
+  These wrappers check whether the rounded result fits when debugging is
+  enabled.
 
 ## Integer literals in function and macro calls
 
@@ -2370,3 +2385,28 @@ function(void *arg, int32 *value) {
     return;
 }
 ```
+
+## Style for some functions:
+- CLAMP
+  ```c
+  // bad (it fits in a single line but it is unnecessarly wrapped)
+  double x = CLAMP(variable,
+                   lower_bound, upper_bound);
+  // good
+  double x = CLAMP(variable, lower_bound, upper_bound);
+
+  // bad
+  double x = CLAMP(variable, very_very_long_lower_bound,
+                   very_very_long_upper_bound);
+
+  // good
+  double x = CLAMP(variable, very_very_long_lower_bound,
+                             very_very_long_upper_bound);
+  // also good
+  double x = CLAMP(variable,
+                   very_very_long_lower_bound, very_very_long_upper_bound);
+  // also good
+  double x = CLAMP(variable,
+                   very_very_long_lower_bound,
+                   very_very_long_upper_bound);
+  ```

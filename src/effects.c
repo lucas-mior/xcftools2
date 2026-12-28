@@ -266,11 +266,7 @@ sample_shadow(XcfEffect *effect, double x, double y) {
 
 static Rgba
 shadow_composite(Rgba base, XcfEffect *effect, double alpha) {
-    if (alpha < 0) {
-        alpha = 0;
-    } else if (alpha > 1) {
-        alpha = 1;
-    }
+    alpha = CLAMP(alpha, 0, 1);
     uint32 sa = (uint32)(alpha*255 + 0.5);
     uint32 ba = ALPHA(base);
     uint32 oa = ba + (255 - ba)*sa/255;
