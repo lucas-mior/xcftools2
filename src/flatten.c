@@ -287,6 +287,7 @@ RGBtoHSV(Rgba rgb, Hsv *hsv) {
 static void XCF_NOINLINE
 merge_exotic(Tile *bot, Tile *top, enum GimpLayerModeEffects mode) {
     unsigned i;
+
     assertTileCompatibility(bot, top);
     if (bot->summary & TILESUMMARY_ALLNULL) {
         return;
