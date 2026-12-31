@@ -90,6 +90,7 @@ composite_one(Rgba bot, Rgba top) {
 static XCF_NOINLINE Tile *
 merge_normal(Tile *bot, Tile *top) {
     unsigned i;
+
     assertTileCompatibility(bot, top);
 
     /* See if there is an easy winner */
